@@ -14,9 +14,11 @@ defined( 'ABSPATH' ) || exit;
  */
 function hwk_default_settings(): array {
 	return array(
-		'profile'      => 'core',
-		'frontend_url' => '',
-		'preview_ttl'  => 900,
+		'profile'        => 'core',
+		'frontend_url'   => '',
+		'preview_ttl'    => 900,
+		'webhook_url'    => '',
+		'webhook_secret' => '',
 	);
 }
 
@@ -251,11 +253,21 @@ function hwk_sanitize_settings( $input ): array {
 
 	$frontend = isset( $input['frontend_url'] ) ? esc_url_raw( (string) $input['frontend_url'] ) : '';
 	$ttl      = isset( $input['preview_ttl'] ) ? absint( $input['preview_ttl'] ) : 900;
+	$webhook  = isset( $input['webhook_url'] ) ? esc_url_raw( (string) $input['webhook_url'] ) : '';
+	$secret   = isset( $input['webhook_secret'] ) ? trim( (string) $input['webhook_secret'] ) : '';
+	$current  = hwk_get_settings();
+
+	// An empty secret field keeps the stored one: the UI never shows it back.
+	if ( '' === $secret && isset( $current['webhook_secret'] ) ) {
+		$secret = (string) $current['webhook_secret'];
+	}
 
 	return array(
-		'profile'      => $profile,
-		'frontend_url' => $frontend,
-		'preview_ttl'  => max( 60, min( 3600, $ttl ) ),
+		'profile'        => $profile,
+		'frontend_url'   => $frontend,
+		'preview_ttl'    => max( 60, min( 3600, $ttl ) ),
+		'webhook_url'    => $webhook,
+		'webhook_secret' => $secret,
 	);
 }
 
@@ -380,6 +392,20 @@ function hwk_render_settings_page(): void {
 					<td>
 						<input type="number" min="60" max="3600" step="60" id="hwk-preview-ttl" name="hwk_settings[preview_ttl]" value="<?php echo esc_attr( (string) $settings['preview_ttl'] ); ?>">
 						<p class="description"><?php echo esc_html__( 'Seconds. Between 60 and 3600.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hwk-webhook-url"><?php echo esc_html__( 'Build webhook', 'headless-wp-kit' ); ?></label></th>
+					<td>
+						<input type="url" class="regular-text" id="hwk-webhook-url" name="hwk_settings[webhook_url]" value="<?php echo esc_attr( (string) $settings['webhook_url'] ); ?>" placeholder="https://example.com/hooks/deploy">
+						<p class="description"><?php echo esc_html__( 'Called when a post or page is published or updated. Empty disables it.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hwk-webhook-secret"><?php echo esc_html__( 'Webhook secret', 'headless-wp-kit' ); ?></label></th>
+					<td>
+						<input type="password" class="regular-text" id="hwk-webhook-secret" name="hwk_settings[webhook_secret]" value="" autocomplete="new-password" placeholder="<?php echo '' !== (string) $settings['webhook_secret'] ? esc_attr__( 'Stored. Leave empty to keep it.', 'headless-wp-kit' ) : ''; ?>">
+						<p class="description"><?php echo esc_html__( 'Signs the body with HMAC-SHA256 in the X-HWK-Signature header.', 'headless-wp-kit' ); ?></p>
 					</td>
 				</tr>
 				<tr>
