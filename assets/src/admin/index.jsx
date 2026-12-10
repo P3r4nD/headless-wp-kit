@@ -223,7 +223,10 @@ function FieldEditor( { field, count, targetOptions, onChange, onRemove } ) {
 
 			<TextControl
 				label={ __( 'Mostrar solo en categorías', 'headless-wp-kit' ) }
-				help={ __( 'Slugs separados por comas. Vacío: se muestra siempre.', 'headless-wp-kit' ) }
+				help={ __(
+					'Slugs separados por comas. Vacío: se muestra siempre.',
+					'headless-wp-kit'
+				) }
 				value={ ( field.condition?.terms || [] ).join( ', ' ) }
 				onChange={ ( value ) => {
 					const terms = value
