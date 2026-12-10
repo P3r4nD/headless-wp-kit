@@ -64,7 +64,7 @@ de sintaxis.
   - Hecho cuando: el tipo aparece como traducible; sin Polylang todo sigue
     funcionando con el idioma por defecto.
 
-- [ ] **T10. Toolchain `wp-scripts`.** `package.json`, lockfile,
+- [x] **T10. Toolchain `wp-scripts`.** `package.json`, lockfile,
   `webpack.config.js` con entradas `admin` y `editor`, y `bin/build.sh` con
   `npm ci`, build, lint y ZIP.
   RF-19
