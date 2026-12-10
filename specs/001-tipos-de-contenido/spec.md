@@ -53,8 +53,8 @@ kit.
 - **Campo:** definición de meta (clave, tipo, input, validación).
 - **Relación:** campo `post_reference` que apunta a otro tipo.
 - **Esquema:** JSON versionado que describe tipos, campos y relaciones.
-- **Clave bloqueada:** slug del tipo y clave del campo no cambian después de
-  crearse.
+- **Clave:** slug del tipo o clave del campo; identifica el dato en WordPress.
+- **UUID:** identificador estable de un tipo o campo, independiente de su clave.
 
 ## 5. Requisitos funcionales
 
@@ -85,10 +85,18 @@ kit.
   Polylang; el selector muestra el idioma y prioriza el del post.
 - **RF-13.** El sistema exporta e importa el esquema como JSON versionado; la
   importación valida y pide confirmación antes de sobrescribir.
-- **RF-14.** SI se intenta cambiar el slug de un tipo o la clave de un campo ya
-  creados, ENTONCES el sistema lo rechaza con un mensaje claro.
-- **RF-15.** El endpoint de capacidades incluye tipos, campos, relaciones y
-  `rest_base`.
+- **RF-14.** La clave del tipo y la clave del campo son de solo lectura una vez
+  creadas.
+- **RF-14a.** SI el tipo o el campo no tiene datos, ENTONCES el administrador
+  puede corregir la clave desde la UI.
+- **RF-14b.** SI ya hay datos, ENTONCES la corrección se hace por WP-CLI, con
+  copia previa de las filas afectadas, comprobación de colisión y auditoría.
+- **RF-14c.** Cada tipo y cada campo tienen un UUID estable, independiente de la
+  clave; el esquema y los consumidores usan el UUID como referencia.
+- **RF-14d.** SI la migración por WP-CLI falla, ENTONCES el esquema y los datos
+  quedan como estaban y la copia se puede restaurar.
+- **RF-15.** El endpoint de capacidades incluye tipos, campos, relaciones,
+  `rest_base` y UUID.
 - **RF-16.** CUANDO se desactiva un tipo, EL SISTEMA deja de registrarlo pero no
   borra sus posts ni sus datos.
 - **RF-17.** El sistema exige capacidad y nonce en la UI, y sanea toda la
@@ -112,6 +120,10 @@ kit.
 - **RNF-6.** La UI y el modal son accesibles por teclado y con etiquetas.
 - **RNF-7.** Los textos son traducibles.
 - **RNF-8.** El esquema es versionado; cualquier migración es explícita.
+- **RNF-9.** El UUID de un tipo o campo no cambia nunca; la clave solo cambia
+  por el procedimiento de corrección.
+- **RNF-10.** La copia previa de las filas afectadas se guarda fuera de la base
+  y se puede restaurar.
 
 ## 7. Casos límite
 
@@ -123,7 +135,12 @@ kit.
 - Polylang desactivado.
 - Tipo con posts al desactivarse.
 - Relación a un tipo sin REST.
-- Cambio de slug o clave después de crear datos.
+- Corrección de clave sin datos.
+- Colisión de clave durante la migración por WP-CLI.
+- Copia previa y restauración tras un fallo.
+- Cambio de clave con datos: solo por WP-CLI, nunca desde la UI.
+- Clave usada por la app o por el frontend: el contrato cambia y hay que
+  reconstruir el cliente.
 
 ## 8. Fuera de alcance
 
@@ -141,7 +158,9 @@ kit.
 - El duplicado en otro idioma se detecta y se ofrece traducir.
 - REST devuelve el esquema y el resumen de la relación.
 - Export/import hacen ida y vuelta.
-- Slug y clave quedan bloqueados.
+- La clave queda bloqueada; sin datos se corrige desde la UI.
+- Con datos se renombra por WP-CLI, con copia y restauración probada.
+- El UUID se mantiene después del renombrado.
 - Polylang funciona con y sin el plugin.
 - El ZIP con `build/` se instala y el sitio existente no cambia.
 
