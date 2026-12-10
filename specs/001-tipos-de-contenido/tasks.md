@@ -8,26 +8,26 @@ actualizado: 2026-12-10
 Orden de dependencia. Cada tarea debe dejar el plugin instalable y sin errores
 de sintaxis.
 
-- [ ] **T1. Módulo y feature.** Crear `includes/post-types.php`, cargarlo desde
+- [x] **T1. Módulo y feature.** Crear `includes/post-types.php`, cargarlo desde
   `headless-wp-kit.php` y añadir la feature `content_types` al perfil.
   RF-20
   - Hecho cuando: con la feature apagada el plugin se comporta igual; con ella
     encendida no hay errores y `/capabilities` anuncia la feature.
 
-- [ ] **T2. Esquema, versión y UUID.** Implementar lectura/escritura de
+- [x] **T2. Esquema, versión y UUID.** Implementar lectura/escritura de
   `hwk_content_types`, versión, caché por petición, generación de UUID y
   normalización.
   RF-1, RF-13, RF-14c
   - Hecho cuando: el esquema vacío es válido, guardar y releer conserva UUID, y
     una versión distinta no rompe el arranque.
 
-- [ ] **T3. Validación de tipos y campos.** Reglas de slug, prefijo, reservados,
+- [x] **T3. Validación de tipos y campos.** Reglas de slug, prefijo, reservados,
   campos obligatorios, opciones de select, destino de relación y colisiones.
   RF-1, RF-3, RF-5, RF-14
   - Hecho cuando: un tipo o campo inválido devuelve errores claros y no se
     guarda; uno válido sí.
 
-- [ ] **T4. Registro de tipos y campos.** `register_post_type` y
+- [x] **T4. Registro de tipos y campos.** `register_post_type` y
   `register_post_meta` desde el esquema, con supports, REST, sanitizado y auth.
   RF-2, RF-4
   - Hecho cuando: `get_post_type_object()` y `get_registered_meta_keys()`
