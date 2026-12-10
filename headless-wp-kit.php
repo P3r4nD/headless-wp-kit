@@ -35,6 +35,7 @@ require_once HWK_DIR . 'includes/signature.php';
 require_once HWK_DIR . 'includes/editor.php';
 require_once HWK_DIR . 'includes/post-types.php';
 require_once HWK_DIR . 'includes/post-types-admin.php';
+require_once HWK_DIR . 'includes/post-types-cli.php';
 require_once HWK_DIR . 'includes/webhook.php';
 
 register_activation_hook( __FILE__, 'hwk_activate' );

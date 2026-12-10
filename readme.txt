@@ -3,7 +3,7 @@ Contributors: headlesswpkit
 Tags: headless, rest-api, preview, decoupled, editorial
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,6 +53,12 @@ No. It targets self-hosted WordPress installations where plugins can be installe
 
 No. The `core` profile provides preview, redirects, audit and CMS hardening. The `example` profile adds the editorial model.
 
+= How do I create a custom post type? =
+
+Go to **Settings → Headless WP Kit → Tipos de contenido**. Create the type,
+add fields and relationships, and use **Importar** to load a schema JSON. The
+type is registered from the saved schema, not from plugin code.
+
 = Where is the frontend URL configured? =
 
 In Settings → Headless WP Kit. You can also filter it with `hwk_frontend_url`.
@@ -62,6 +68,13 @@ In Settings → Headless WP Kit. You can also filter it with `hwk_frontend_url`.
 No. Application passwords and other secrets belong to the users and the hosting environment. The plugin stores only settings and audit rows.
 
 == Changelog ==
+
+= 0.3.0 =
+* Content type manager: post types, fields and relationships defined from the admin UI.
+* REST endpoints for the schema, entity options, entity creation and stats.
+* Gutenberg fields panel, relationship selector and create-entity modal.
+* WP-CLI commands to export/import the schema and rename type slugs or field keys with a backup.
+* Admin and editor UI built with `@wordpress/scripts`.
 
 = 0.1.0 =
 * Initial release: preview tokens, capabilities, core and example profiles, editorial meta, agent block styles, SEO hardening, redirects and audit.

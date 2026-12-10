@@ -104,14 +104,14 @@ de sintaxis.
   - Hecho cuando: se crea un museo desde el modal, queda seleccionado y un
     duplicado en otro idioma ofrece traducción.
 
-- [ ] **T17. WP-CLI de migración.** `export-schema`, `import-schema`,
+- [x] **T17. WP-CLI de migración.** `export-schema`, `import-schema`,
   `rename-type` y `rename-field`, con copia de filas, colisión, actualización de
   referencias, flush y restauración.
   RF-14a, RF-14b, RF-14d
   - Hecho cuando: renombrar un campo con datos conserva los valores y restaurar
     la copia devuelve el estado anterior.
 
-- [ ] **T18. Tests, humo y documentación.** PHP lint, build, instalación,
+- [x] **T18. Tests, humo y documentación.** PHP lint, build, instalación,
   `/capabilities`, alta de tipo y campo, relación, export/import y renombrado;
   actualizar README y versión.
   RF-19, RF-20
