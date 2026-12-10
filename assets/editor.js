@@ -9,6 +9,7 @@
 
 	const el = element.createElement;
 	const InspectorControls = blockEditor.InspectorControls;
+	const useBlockProps = blockEditor.useBlockProps;
 	const PanelBody = components.PanelBody;
 	const RangeControl = components.RangeControl;
 	const TextControl = components.TextControl;
@@ -30,18 +31,19 @@
 			const setAttributes = props.setAttributes;
 			const summary = attributes.count + ' + ' + attributes.secondary_count + ' tarjetas' +
 				( attributes.category ? ' · ' + attributes.category : '' );
+			const blockProps = useBlockProps( {
+				className: 'hwk-block',
+				style: {
+					border: '1px solid #dcdcde',
+					borderLeft: '4px solid #2271b1',
+					padding: '12px 14px',
+					background: '#fff',
+				},
+			} );
 
 			return el(
 				'div',
-				{
-					className: 'hwk-block',
-					style: {
-						border: '1px solid #dcdcde',
-						borderLeft: '4px solid #2271b1',
-						padding: '12px 14px',
-						background: '#fff',
-					},
-				},
+				blockProps,
 				el(
 					InspectorControls,
 					null,
