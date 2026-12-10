@@ -76,11 +76,14 @@ kit.
   tipo destino.
 - **RF-9.** SI la búsqueda no encuentra la entidad, ENTONCES el editor ofrece
   «Crear <singular>» y abre un modal con los campos del tipo destino, el título
-  precargado y el idioma del post actual.
+  precargado y el idioma del post que se está editando. El idioma se muestra en
+  solo lectura.
 - **RF-10.** CUANDO se envía el modal, EL SISTEMA valida, crea la entidad por
   REST, cierra el modal y deja el nuevo ID seleccionado.
 - **RF-11.** ANTES de crear, EL SISTEMA busca duplicados por nombre normalizado
-  en todos los idiomas y, si existe, ofrece enlazarlo o crear la traducción.
+  en todos los idiomas. SI existe en otro idioma, ENTONCES ofrece crear la
+  traducción enlazada por Polylang en el idioma del post, no un duplicado
+  suelto.
 - **RF-12.** El sistema añade los tipos creados a los tipos traducibles de
   Polylang; el selector muestra el idioma y prioriza el del post.
 - **RF-13.** El sistema exporta e importa el esquema como JSON versionado; la
@@ -99,8 +102,9 @@ kit.
   `rest_base` y UUID.
 - **RF-16.** CUANDO se desactiva un tipo, EL SISTEMA deja de registrarlo pero no
   borra sus posts ni sus datos.
-- **RF-17.** El sistema exige capacidad y nonce en la UI, y sanea toda la
-  entrada.
+- **RF-17.** La UI y los endpoints de tipos exigen
+  `manage_hwk_content_types` y nonce, y sanean toda la entrada. La capacidad se
+  concede a `administrator` al activar el kit y no se concede a editores.
 - **RF-18.** El sistema no ejecuta código procedente del esquema: los inputs
   están limitados a tipos conocidos.
 - **RF-19.** El build con `wp-scripts` genera los assets de administración y
@@ -154,8 +158,10 @@ kit.
 ## 9. Criterios de finalización
 
 - Se crea el tipo museo desde la UI y se añade `museum_id` a `post`.
+- La UI de tipos exige `manage_hwk_content_types`; un editor no puede entrar.
 - Un editor selecciona un museo y crea uno nuevo desde el modal.
-- El duplicado en otro idioma se detecta y se ofrece traducir.
+- El modal muestra y usa el idioma del post que se edita.
+- El duplicado en otro idioma se detecta y se ofrece crear la traducción.
 - REST devuelve el esquema y el resumen de la relación.
 - Export/import hacen ida y vuelta.
 - La clave queda bloqueada; sin datos se corrige desde la UI.
@@ -164,10 +170,12 @@ kit.
 - Polylang funciona con y sin el plugin.
 - El ZIP con `build/` se instala y el sitio existente no cambia.
 
-## 10. Dudas abiertas
+## 10. Decisiones
 
-- **[NECESITA ACLARACIÓN]** ¿Capacidad dedicada o `manage_options`?
-- **[NECESITA ACLARACIÓN]** ¿El tipo museo será público en el futuro o solo
-  enlace externo?
-- **[NECESITA ACLARACIÓN]** ¿El modal crea solo el idioma actual o también la
-  traducción de golpe?
+- **D1.** Capacidad dedicada `manage_hwk_content_types`, concedida a
+  `administrator`; no se concede a editores.
+- **D2.** El modal crea la entidad en el idioma del post que se edita. Si existe
+  en otro idioma, ofrece crear la traducción enlazada, no un duplicado.
+- **D3.** El tipo museo de v1 es `public: false`: se edita en wp-admin, se lee
+  por REST y enlaza a su web externa. No tiene página pública. Es una decisión
+  de la definición del perfil, no del kit; el kit soporta ambos casos.
