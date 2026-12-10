@@ -203,6 +203,7 @@ function hwk_content_types_normalize_field( $field, string $fallback_key ): arra
 		'multiple'  => ! empty( $field['multiple'] ),
 		'options'   => hwk_content_types_normalize_options( (array) ( $field['options'] ?? array() ) ),
 		'post_type' => sanitize_key( (string) ( $field['post_type'] ?? '' ) ),
+		'condition' => hwk_content_types_normalize_condition( $field['condition'] ?? array() ),
 	);
 
 	if ( array_key_exists( 'default', $field ) ) {
@@ -251,6 +252,34 @@ function hwk_content_types_input_meta_type( string $input ): string {
 	}
 
 	return 'string';
+}
+
+/**
+ * Normalize select options to value => label.
+ *
+ * @param array<mixed> $options Raw options.
+ * @return array<string, string>
+ */
+function hwk_content_types_normalize_condition( $condition ): array {
+	if ( ! is_array( $condition ) ) {
+		return array();
+	}
+
+	$taxonomy = sanitize_key( (string) ( $condition['taxonomy'] ?? '' ) );
+	$terms    = array_values(
+		array_filter(
+			array_map( 'sanitize_title', (array) ( $condition['terms'] ?? array() ) )
+		)
+	);
+
+	if ( '' === $taxonomy && ! $terms ) {
+		return array();
+	}
+
+	return array(
+		'taxonomy' => $taxonomy,
+		'terms'    => $terms,
+	);
 }
 
 /**
@@ -474,6 +503,18 @@ function hwk_content_types_validate_field( array $field, array $group, array $sc
 			$errors[] = "Campo $key: falta el tipo destino.";
 		} elseif ( ! hwk_content_types_post_type_exists( $target, $schema ) ) {
 			$errors[] = "Campo $key: el tipo destino $target no existe.";
+		}
+	}
+
+	if ( ! empty( $field['condition'] ) ) {
+		$taxonomy = (string) ( $field['condition']['taxonomy'] ?? '' );
+
+		if ( '' === $taxonomy || ! taxonomy_exists( $taxonomy ) ) {
+			$errors[] = "Campo $key: la taxonomía de la condición no existe.";
+		}
+
+		if ( empty( $field['condition']['terms'] ) ) {
+			$errors[] = "Campo $key: la condición no tiene términos.";
 		}
 	}
 
@@ -1203,6 +1244,21 @@ function hwk_rest_content_types_options( WP_REST_Request $request ) {
 	}
 
 	$slug     = (string) $type['slug'];
+	$id       = absint( $request->get_param( 'id' ) );
+
+	if ( $id ) {
+		$post = get_post( $id );
+
+		if ( ! $post || $post->post_type !== $slug ) {
+			return new WP_Error( 'hwk_content_types_not_found', 'Entidad no encontrada.', array( 'status' => 404 ) );
+		}
+
+		$response = new WP_REST_Response( array( 'items' => array( hwk_content_types_entity_summary( $post, $type ) ) ), 200 );
+		$response->header( 'Cache-Control', 'no-store' );
+
+		return $response;
+	}
+
 	$search   = sanitize_text_field( (string) $request->get_param( 'search' ) );
 	$lang     = sanitize_key( (string) $request->get_param( 'lang' ) );
 	$exact    = rest_sanitize_boolean( $request->get_param( 'exact' ) );

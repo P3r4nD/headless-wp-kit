@@ -221,6 +221,24 @@ function FieldEditor( { field, count, targetOptions, onChange, onRemove } ) {
 				</div>
 			) }
 
+			<TextControl
+				label={ __( 'Mostrar solo en categorías', 'headless-wp-kit' ) }
+				help={ __( 'Slugs separados por comas. Vacío: se muestra siempre.', 'headless-wp-kit' ) }
+				value={ ( field.condition?.terms || [] ).join( ', ' ) }
+				onChange={ ( value ) => {
+					const terms = value
+						.split( ',' )
+						.map( ( term ) => term.trim() )
+						.filter( Boolean );
+
+					onChange( {
+						condition: terms.length
+							? { taxonomy: 'category', terms }
+							: {},
+					} );
+				} }
+			/>
+
 			<div className="hwk-ct__field-actions">
 				<Button variant="link" isDestructive onClick={ onRemove }>
 					{ __( 'Quitar campo', 'headless-wp-kit' ) }

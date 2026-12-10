@@ -88,17 +88,17 @@ de sintaxis.
   - Hecho cuando: exportar e importar el mismo esquema no cambia nada; uno
     inválido se rechaza con detalle.
 
-- [ ] **T14. Editor: panel de campos.** Panel de documento con los inputs del
+- [x] **T14. Editor: panel de campos.** Panel de documento con los inputs del
   esquema y guardado de meta.
   RF-7
   - Hecho cuando: editar un campo en el post lo guarda y REST lo devuelve.
 
-- [ ] **T15. Editor: selector de relación.** Combobox con búsqueda, idioma,
+- [x] **T15. Editor: selector de relación.** Combobox con búsqueda, idioma,
   debounce y estado de carga.
   RF-8, RF-12
   - Hecho cuando: encuentra un museo por nombre y lo guarda como `museum_id`.
 
-- [ ] **T16. Editor: modal completo.** Botón «Crear», modal con campos
+- [x] **T16. Editor: modal completo.** Botón «Crear», modal con campos
   dinámicos, idioma de solo lectura, validación, duplicados y creación.
   RF-9, RF-10, RF-11
   - Hecho cuando: se crea un museo desde el modal, queda seleccionado y un
