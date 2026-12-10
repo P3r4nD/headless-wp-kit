@@ -1,11 +1,11 @@
 ---
-estado: borrador
+estado: aprobada
 actualizado: 2026-12-10
 ---
 
 # Spec 001 — Tipos de contenido en el kit
 
-Estado: borrador; pendiente de aprobación del propietario.
+Estado: aprobada (2026-12-10).
 
 ## 1. Contexto y objetivo
 
