@@ -17,6 +17,7 @@ return array(
 		'redirects'    => true,
 		'audit'        => true,
 		'cms_noindex'  => true,
+		'blocks'       => true,
 		'editorial'    => true,
 		'agent_blocks' => true,
 	),

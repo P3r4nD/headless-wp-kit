@@ -63,6 +63,11 @@ function hwk_rest_capabilities(): WP_REST_Response {
 			'audit'       => array(
 				'enabled' => hwk_feature_enabled( 'audit' ),
 			),
+			'composition' => array(
+				'enabled'  => hwk_feature_enabled( 'blocks' ),
+				'contract' => HWK_COMPOSITION_CONTRACT,
+			),
+			'blocks'      => hwk_public_block_catalog(),
 		)
 	);
 

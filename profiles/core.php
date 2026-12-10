@@ -13,6 +13,7 @@ return array(
 		'redirects'    => true,
 		'audit'        => true,
 		'cms_noindex'  => true,
+		'blocks'       => true,
 		'editorial'    => false,
 		'agent_blocks' => false,
 	),
