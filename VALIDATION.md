@@ -60,6 +60,7 @@ Tested:
 - Admin tab: **Settings → Headless WP Kit → Tipos de contenido**, React app, script and style enqueued.
 - Editor: `hwk-content-types-editor` enqueued with the schema and language; field condition `exposiciones, expositions`.
 - WP-CLI: export/import schema; rename type and field with backup; rename back.
+- Import: dry-run without writes, create, upsert by slug, meta update, `type=post`, unknown field, duplicate create, missing update, capability and schema still valid.
 
 Reproduce:
 
@@ -82,5 +83,4 @@ Not tested:
 
 - The Gutenberg panel and modal in a real browser session (only the enqueue and the localized contract are checked).
 - Yoast settings after renaming a post type slug.
-- Large JSON imports (the import feature is specified in
-  `specs/002-importacion-de-contenido`, not implemented yet).
+- JSON imports larger than the 500-item / 5 MB limit; the happy path and the limits are covered.

@@ -36,6 +36,7 @@ require_once HWK_DIR . 'includes/editor.php';
 require_once HWK_DIR . 'includes/post-types.php';
 require_once HWK_DIR . 'includes/post-types-admin.php';
 require_once HWK_DIR . 'includes/post-types-cli.php';
+require_once HWK_DIR . 'includes/import.php';
 require_once HWK_DIR . 'includes/webhook.php';
 
 register_activation_hook( __FILE__, 'hwk_activate' );
@@ -51,6 +52,7 @@ function hwk_activate(): void {
 
 	hwk_install_audit_table();
 	hwk_grant_content_types_capability();
+	hwk_grant_import_capability();
 }
 
 /**

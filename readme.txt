@@ -74,6 +74,7 @@ No. Application passwords and other secrets belong to the users and the hosting 
 * REST endpoints for the schema, entity options, entity creation and stats.
 * Gutenberg fields panel, relationship selector and create-entity modal.
 * WP-CLI commands to export/import the schema and rename type slugs or field keys with a backup.
+* Validated JSON content import with dry-run, upsert, language and per-item report.
 * Admin and editor UI built with `@wordpress/scripts`.
 
 = 0.1.0 =

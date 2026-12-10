@@ -1,11 +1,11 @@
 ---
-estado: aprobada
+estado: implementada
 actualizado: 2026-12-10
 ---
 
 # Spec 001 — Tipos de contenido en el kit
 
-Estado: aprobada (2026-12-10).
+Estado: implementada (2026-12-10).
 
 ## 1. Contexto y objetivo
 

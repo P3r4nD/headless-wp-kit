@@ -1,11 +1,11 @@
 ---
-estado: borrador
+estado: implementada
 actualizado: 2026-12-10
 ---
 
 # Spec 002 — Importación de contenido JSON
 
-Estado: borrador; pendiente de aprobación del propietario.
+Estado: implementada (2026-12-10).
 
 ## 1. Contexto y objetivo
 
@@ -54,24 +54,26 @@ siguen en la app.
 - **RF-3.** Cada campo se valida con su definición: tipo, obligatorio, opciones
   de select, fecha, lista, booleano, entero y referencia existente.
 - **RF-4.** SI un ítem no tiene identidad, ENTONCES solo se crea; actualizar o
-  hacer upsert exige identidad. El título es obligatorio al crear y opcional al
-  actualizar por identidad.
+  hacer upsert exige identidad. La identidad es `id` de WordPress o `slug`;
+  `source_id` queda para una fase posterior. El título es obligatorio al crear y
+  opcional al actualizar por identidad.
 - **RF-5.** SI hay dos ítems o dos posts con la misma identidad, ENTONCES el
   sistema lo reporta y no duplica en silencio.
 - **RF-6.** CUANDO `dry_run` es verdadero, EL SISTEMA devuelve el informe sin
   escribir nada.
-- **RF-7.** CUANDO se aplica, EL SISTEMA valida todos los ítems antes de escribir
-  y devuelve un resultado por ítem.
-- **RF-8.** SI un ítem falla a mitad, ENTONCES el informe lo marca y el resto
-  conserva su resultado; no se oculta el fallo.
+- **RF-7.** CUANDO se aplica, EL SISTEMA valida todos los ítems antes de escribir.
+  SI algún ítem no es válido, ENTONCES no escribe ninguno y devuelve el informe
+  con estado 422.
+- **RF-8.** SI la validación pasa pero una escritura falla a mitad, ENTONCES el
+  informe lo marca y el resto conserva su resultado; no se oculta el fallo.
 - **RF-9.** El estado por defecto es `draft`; publicar exige indicarlo y tener
   capacidad.
 - **RF-10.** Cada ítem puede llevar idioma; `translation_of` permite enlazar una
   traducción cuando Polylang está activo.
 - **RF-11.** La imagen destacada solo se acepta como `thumbnail_id` de un
   adjunto existente; no se descargan URLs.
-- **RF-12.** El sistema exige capacidad y nonce, limita el tamaño del JSON y
-  registra la importación en auditoría.
+- **RF-12.** El sistema exige la capacidad `import_hwk_content` y nonce, limita
+  el JSON a 500 ítems y 5 MB, y registra la importación en auditoría.
 - **RF-13.** Reimportar el mismo JSON con la misma identidad no duplica.
 - **RF-14.** La UI ofrece «Importar contenido» separado de «Importar esquema»,
   con dry-run y vista previa.
@@ -121,11 +123,17 @@ siguen en la app.
 - La auditoría registra la importación.
 - No hay escritura fuera del esquema ni ejecución de código.
 
-## 10. Dudas abiertas
+## 10. Decisiones
 
-- **[NECESITA ACLARACIÓN]** ¿Identidad principal por `source_id`, slug o ID
-  remoto? ¿Se permiten las tres?
-- **[NECESITA ACLARACIÓN]** ¿Los lotes son todo-o-nada o parciales con informe?
-  La propuesta es parciales con informe y prevalidación.
-- **[NECESITA ACLARACIÓN]** ¿Traducciones en v1 o solo una lengua por ítem?
-- **[NECESITA ACLARACIÓN]** ¿Límite de ítems y de tamaño por petición?
+- **D1.** Identidad `id` de WordPress o `slug`. `source_id` queda para una fase
+  posterior.
+- **D2.** Validación todo-o-nada: si un ítem no es válido, no se escribe nada.
+  Los fallos de escritura posteriores sí son parciales y se informan.
+- **D3.** Una lengua por ítem; `translation_of` permite enlazar una traducción
+  cuando Polylang está activo.
+- **D4.** Límite de 500 ítems y 5 MB por petición.
+- **D5.** Capacidad `import_hwk_content`, concedida a administradores; la app
+  usa un usuario con esa capacidad.
+- **D6.** El estado por defecto es `draft`; al actualizar, el estado se conserva
+  salvo que el ítem lo indique.
+- **D7.** `null` en un campo borra el meta; omitirlo lo deja como estaba.

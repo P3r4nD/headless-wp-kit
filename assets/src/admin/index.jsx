@@ -251,6 +251,199 @@ function FieldEditor( { field, count, targetOptions, onChange, onRemove } ) {
 	);
 }
 
+function ImportContentModal( { typeKey, typeLabel, onClose, onImported } ) {
+	const [ text, setText ] = useState( '' );
+	const [ mode, setMode ] = useState( 'upsert' );
+	const [ status, setStatus ] = useState( 'draft' );
+	const [ report, setReport ] = useState( null );
+	const [ busy, setBusy ] = useState( false );
+	const [ error, setError ] = useState( '' );
+
+	const parseItems = () => {
+		let parsed;
+
+		try {
+			parsed = JSON.parse( text );
+		} catch {
+			throw new Error( __( 'El JSON no es válido.', 'headless-wp-kit' ) );
+		}
+
+		const items = Array.isArray( parsed ) ? parsed : parsed?.items;
+
+		if ( ! Array.isArray( items ) || ! items.length ) {
+			throw new Error(
+				__( 'El JSON debe ser una lista de ítems.', 'headless-wp-kit' )
+			);
+		}
+
+		return items;
+	};
+
+	const run = async ( dryRun ) => {
+		setError( '' );
+		let items;
+
+		try {
+			items = parseItems();
+		} catch ( parseError ) {
+			setError( parseError.message );
+			return;
+		}
+
+		setBusy( true );
+
+		try {
+			const data = await apiFetch( {
+				path: '/headless/v1/import',
+				method: 'POST',
+				data: { type: typeKey, mode, status, dry_run: dryRun, items },
+			} );
+			setReport( data );
+
+			if ( ! dryRun ) {
+				onImported( data );
+			}
+		} catch ( requestError ) {
+			setError( errorMessage( requestError ) );
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	const counts = report?.counts || {};
+
+	return (
+		<Modal
+			title={ sprintf(
+				/* translators: %s: content type name. */
+				__( 'Importar contenido en %s', 'headless-wp-kit' ),
+				typeLabel
+			) }
+			onRequestClose={ onClose }
+		>
+			<p>
+				{ __(
+					'Pega un array de ítems o un objeto con items. Primero previsualiza; después aplica.',
+					'headless-wp-kit'
+				) }
+			</p>
+			<input
+				type="file"
+				accept="application/json"
+				onChange={ async ( event ) => {
+					const file = event.target.files?.[ 0 ];
+
+					if ( file ) {
+						setText( await file.text() );
+					}
+				} }
+			/>
+			<TextareaControl value={ text } onChange={ setText } rows={ 12 } />
+			<div className="hwk-ct__field-grid">
+				<SelectControl
+					label={ __( 'Modo', 'headless-wp-kit' ) }
+					value={ mode }
+					options={ [
+						{
+							label: __(
+								'Crear o actualizar',
+								'headless-wp-kit'
+							),
+							value: 'upsert',
+						},
+						{
+							label: __( 'Solo crear', 'headless-wp-kit' ),
+							value: 'create',
+						},
+						{
+							label: __( 'Solo actualizar', 'headless-wp-kit' ),
+							value: 'update',
+						},
+					] }
+					onChange={ setMode }
+				/>
+				<SelectControl
+					label={ __( 'Estado', 'headless-wp-kit' ) }
+					value={ status }
+					options={ [
+						{
+							label: __( 'Borrador', 'headless-wp-kit' ),
+							value: 'draft',
+						},
+						{
+							label: __( 'Publicado', 'headless-wp-kit' ),
+							value: 'publish',
+						},
+					] }
+					onChange={ setStatus }
+				/>
+			</div>
+			{ error && <Notice status="error">{ error }</Notice> }
+			{ report && (
+				<>
+					<Notice status={ counts.error ? 'warning' : 'success' }>
+						{ sprintf(
+							/* translators: 1: created, 2: updated, 3: errors. */
+							__(
+								'Creados: %1$d. Actualizados: %2$d. Errores: %3$d.',
+								'headless-wp-kit'
+							),
+							counts.create || 0,
+							counts.update || 0,
+							counts.error || 0
+						) }
+					</Notice>
+					<ul className="hwk-ct__report">
+						{ ( report.items || [] ).map( ( item ) => (
+							<li key={ item.index }>
+								<strong>#{ item.index }</strong> { item.action }
+								{ item.id ? ` #${ item.id }` : '' }
+								{ item.slug ? ` (${ item.slug })` : '' }
+								{ ( item.errors || [] ).length > 0
+									? ` — ${ item.errors.join( ' ' ) }`
+									: '' }
+							</li>
+						) ) }
+					</ul>
+				</>
+			) }
+			<div className="hwk-ct__modal-actions">
+				<Button
+					variant="secondary"
+					onClick={ () => run( true ) }
+					disabled={ busy || ! text }
+				>
+					{ __( 'Previsualizar', 'headless-wp-kit' ) }
+				</Button>
+				<Button
+					variant="primary"
+					onClick={ () => run( false ) }
+					disabled={ busy || ! text }
+				>
+					{ __( 'Aplicar', 'headless-wp-kit' ) }
+				</Button>
+				<Button
+					variant="secondary"
+					onClick={ onClose }
+					disabled={ busy }
+				>
+					{ __( 'Cerrar', 'headless-wp-kit' ) }
+				</Button>
+			</div>
+		</Modal>
+	);
+}
+
+function contentTypeLabelFor( selected, selectedType ) {
+	if ( selected?.kind === 'type' ) {
+		return selectedType?.labels?.name || selected.key;
+	}
+
+	return selected?.key === 'post'
+		? __( 'Posts', 'headless-wp-kit' )
+		: __( 'Páginas', 'headless-wp-kit' );
+}
+
 function App() {
 	const [ schema, setSchema ] = useState( null );
 	const [ stats, setStats ] = useState( { types: {}, fields: {} } );
@@ -260,6 +453,7 @@ function App() {
 	const [ createOpen, setCreateOpen ] = useState( false );
 	const [ importOpen, setImportOpen ] = useState( false );
 	const [ deleteOpen, setDeleteOpen ] = useState( false );
+	const [ contentOpen, setContentOpen ] = useState( false );
 	const [ importText, setImportText ] = useState( '' );
 	const [ newType, setNewType ] = useState( {
 		key: '',
@@ -928,6 +1122,18 @@ function App() {
 								}
 							/>
 
+							<div className="hwk-ct__actions">
+								<Button
+									variant="secondary"
+									onClick={ () => setContentOpen( true ) }
+								>
+									{ __(
+										'Importar contenido',
+										'headless-wp-kit'
+									) }
+								</Button>
+							</div>
+
 							<Button
 								variant="link"
 								isDestructive
@@ -961,6 +1167,18 @@ function App() {
 									removeField( selected.key, fieldKey )
 								}
 							/>
+
+							<div className="hwk-ct__actions">
+								<Button
+									variant="secondary"
+									onClick={ () => setContentOpen( true ) }
+								>
+									{ __(
+										'Importar contenido',
+										'headless-wp-kit'
+									) }
+								</Button>
+							</div>
 						</>
 					) }
 
@@ -1104,6 +1322,24 @@ function App() {
 						</Button>
 					</div>
 				</Modal>
+			) }
+
+			{ contentOpen && selected && (
+				<ImportContentModal
+					typeKey={ selected.key }
+					typeLabel={ contentTypeLabelFor( selected, selectedType ) }
+					onClose={ () => setContentOpen( false ) }
+					onImported={ async () => {
+						await loadStats();
+						setNotice( {
+							status: 'success',
+							message: __(
+								'Contenido importado.',
+								'headless-wp-kit'
+							),
+						} );
+					} }
+				/>
 			) }
 		</div>
 	);
