@@ -74,6 +74,8 @@ if ( is_wp_error( $initial ) ) {
 	exit( 1 );
 }
 
+$schema = $initial;
+
 hwk_grant_content_types_capability();
 $admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
 wp_set_current_user( (int) ( $admins[0] ?? 0 ) );
@@ -118,6 +120,19 @@ $checks['entity created'] = 201 === $response->get_status() && ! empty( $museum[
 if ( ! empty( $museum['id'] ) ) {
 	$created[] = (int) $museum['id'];
 }
+
+$request  = new WP_REST_Request( 'GET', '/headless/v1/content-types/stats' );
+$response = rest_do_request( $request );
+$stats    = $response->get_data();
+$checks['stats route'] = 200 === $response->get_status() && 1 === (int) ( $stats['types']['museum']['posts'] ?? 0 );
+
+$changed = $schema;
+$changed['types']['museum']['slug'] = 'hwk_museums';
+$request = new WP_REST_Request( 'POST', '/headless/v1/content-types' );
+$request->set_header( 'content-type', 'application/json' );
+$request->set_body( wp_json_encode( $changed ) );
+$response = rest_do_request( $request );
+$checks['slug guard'] = 400 === $response->get_status();
 
 $request = new WP_REST_Request( 'GET', '/headless/v1/options' );
 $request->set_param( 'post_type', 'museum' );

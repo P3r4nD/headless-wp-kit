@@ -71,18 +71,18 @@ de sintaxis.
   - Hecho cuando: `npm ci && npm run build` genera `build/` y el ZIP se instala
     sin `node_modules/` ni `src/`.
 
-- [ ] **T11. UI de administración: lista y tipo.** App React con lista de tipos,
+- [x] **T11. UI de administración: lista y tipo.** App React con lista de tipos,
   formulario de etiquetas, slug, supports, REST y rewrite, y guardado por REST.
   RF-1, RF-2, RF-17
   - Hecho cuando: se crea un tipo desde la UI y aparece registrado y en REST.
 
-- [ ] **T12. UI de administración: campos y relaciones.** Filas repetibles para
+- [x] **T12. UI de administración: campos y relaciones.** Filas repetibles para
   campos, orden, validación, tipo de input y relación con destino.
   RF-3, RF-4, RF-5
   - Hecho cuando: se añaden campos y una relación a `post` desde la UI y se
     guardan sin tocar código.
 
-- [ ] **T13. Export/import en la UI.** Descarga del JSON, carga con validación,
+- [x] **T13. Export/import en la UI.** Descarga del JSON, carga con validación,
   diferencias y confirmación antes de sobrescribir.
   RF-13
   - Hecho cuando: exportar e importar el mismo esquema no cambia nada; uno

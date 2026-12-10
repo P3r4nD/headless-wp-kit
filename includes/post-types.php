@@ -187,10 +187,16 @@ function hwk_content_types_normalize_field( $field, string $fallback_key ): arra
 		$input = 'text';
 	}
 
+	$meta_type = hwk_content_types_input_meta_type( $input );
+
+	if ( 'post_reference' === $input && ! empty( $field['multiple'] ) ) {
+		$meta_type = 'array';
+	}
+
 	$normalized = array(
 		'id'        => hwk_content_types_uuid( $field['id'] ?? '' ),
 		'key'       => sanitize_key( (string) ( $field['key'] ?? $fallback_key ) ),
-		'type'      => hwk_content_types_input_meta_type( $input ),
+		'type'      => $meta_type,
 		'input'     => $input,
 		'label'     => sanitize_text_field( (string) ( $field['label'] ?? '' ) ),
 		'required'  => ! empty( $field['required'] ),
@@ -294,6 +300,10 @@ function hwk_content_types_sanitize_value( $value, array $field ) {
 		case 'integer':
 			return (int) $value;
 		case 'post_reference':
+			if ( ! empty( $field['multiple'] ) ) {
+				return array_values( array_filter( array_map( 'absint', (array) $value ) ) );
+			}
+
 			return absint( $value );
 		case 'boolean':
 			return rest_sanitize_boolean( $value );
@@ -477,7 +487,20 @@ function hwk_content_types_validate_field( array $field, array $group, array $sc
  * @return array<string, mixed>|WP_Error
  */
 function hwk_content_types_save( array $schema ) {
-	$schema = hwk_content_types_normalize( $schema );
+	$schema      = hwk_content_types_normalize( $schema );
+	$key_errors  = hwk_content_types_key_change_errors( $schema, hwk_content_types_schema() );
+
+	if ( $key_errors ) {
+		return new WP_Error(
+			'hwk_content_types_key_change',
+			implode( ' ', $key_errors ),
+			array(
+				'status' => 400,
+				'errors' => $key_errors,
+			)
+		);
+	}
+
 	$errors = hwk_content_types_validate_schema( $schema );
 
 	if ( $errors ) {
@@ -499,6 +522,136 @@ function hwk_content_types_save( array $schema ) {
 	hwk_content_types_flush_rewrite();
 
 	return $schema;
+}
+
+/**
+ * Posts of a type, excluding inherited and trash rows.
+ */
+function hwk_content_types_post_count( string $slug ): int {
+	$counts = wp_count_posts( $slug );
+
+	if ( ! is_object( $counts ) ) {
+		return 0;
+	}
+
+	$total = 0;
+
+	foreach ( (array) $counts as $status => $count ) {
+		if ( in_array( (string) $status, array( 'auto-draft', 'inherit', 'trash' ), true ) ) {
+			continue;
+		}
+
+		$total += (int) $count;
+	}
+
+	return $total;
+}
+
+/**
+ * Rows of a meta key.
+ */
+function hwk_content_types_meta_count( string $key ): int {
+	global $wpdb;
+
+	if ( '' === $key ) {
+		return 0;
+	}
+
+	return (int) $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s",
+			$key
+		)
+	);
+}
+
+/**
+ * Reject key changes that would orphan existing data.
+ *
+ * @param array<string, mixed> $incoming Normalized incoming schema.
+ * @param array<string, mixed> $current  Stored schema.
+ * @return string[]
+ */
+function hwk_content_types_key_change_errors( array $incoming, array $current ): array {
+	$errors         = array();
+	$current_types  = array();
+	$current_fields = array();
+	$incoming_fields = array();
+
+	foreach ( $current['types'] as $key => $type ) {
+		$current_types[ (string) $type['id'] ] = array(
+			'key'  => (string) $key,
+			'slug' => (string) $type['slug'],
+		);
+
+		foreach ( (array) $type['fields'] as $field_key => $field ) {
+			$current_fields[ (string) $field['id'] ] = array(
+				'key'    => (string) $field_key,
+				'parent' => (string) $key,
+			);
+		}
+	}
+
+	foreach ( $current['fields'] as $post_type => $group ) {
+		foreach ( (array) $group as $field_key => $field ) {
+			$current_fields[ (string) $field['id'] ] = array(
+				'key'    => (string) $field_key,
+				'parent' => (string) $post_type,
+			);
+		}
+	}
+
+	foreach ( $incoming['types'] as $key => $type ) {
+		$id = (string) $type['id'];
+
+		if ( ! isset( $current_types[ $id ] ) ) {
+			continue;
+		}
+
+		$old = $current_types[ $id ];
+
+		if ( $old['key'] !== (string) $key ) {
+			$errors[] = "La clave interna del tipo {$old['key']} no puede cambiar.";
+		}
+
+		if ( $old['slug'] !== (string) $type['slug'] ) {
+			$posts = hwk_content_types_post_count( $old['slug'] );
+
+			if ( $posts > 0 ) {
+				$errors[] = "El tipo {$old['slug']} tiene {$posts} posts; no se puede cambiar el slug.";
+			}
+		}
+	}
+
+	foreach ( $incoming['types'] as $type ) {
+		foreach ( (array) $type['fields'] as $field ) {
+			$incoming_fields[ (string) $field['id'] ] = (string) $field['key'];
+		}
+	}
+
+	foreach ( $incoming['fields'] as $group ) {
+		foreach ( (array) $group as $field ) {
+			$incoming_fields[ (string) $field['id'] ] = (string) $field['key'];
+		}
+	}
+
+	foreach ( $incoming_fields as $id => $key ) {
+		if ( ! isset( $current_fields[ $id ] ) ) {
+			continue;
+		}
+
+		$old = $current_fields[ $id ];
+
+		if ( $old['key'] !== $key ) {
+			$rows = hwk_content_types_meta_count( $old['key'] );
+
+			if ( $rows > 0 ) {
+				$errors[] = "El campo {$old['key']} tiene {$rows} valores; no se puede cambiar la clave.";
+			}
+		}
+	}
+
+	return $errors;
 }
 
 /**
@@ -668,7 +821,9 @@ function hwk_content_types_rest_schema( array $field ): array {
 	$schema = array( 'type' => (string) $field['type'] );
 
 	if ( 'array' === $field['type'] ) {
-		$schema['items'] = array( 'type' => 'string' );
+		$schema['items'] = array(
+			'type' => 'post_reference' === ( $field['input'] ?? '' ) ? 'integer' : 'string',
+		);
 	}
 
 	if ( 'string' === $field['type'] ) {
@@ -881,6 +1036,16 @@ function hwk_register_content_types_routes(): void {
 
 	register_rest_route(
 		'headless/v1',
+		'/content-types/stats',
+		array(
+			'methods'             => WP_REST_Server::READABLE,
+			'callback'            => 'hwk_rest_content_types_stats',
+			'permission_callback' => 'hwk_content_types_can_manage',
+		)
+	);
+
+	register_rest_route(
+		'headless/v1',
 		'/content-types/(?P<id>[a-zA-Z0-9_-]+)',
 		array(
 			'methods'             => WP_REST_Server::DELETABLE,
@@ -915,6 +1080,43 @@ function hwk_register_content_types_routes(): void {
  */
 function hwk_rest_content_types_get(): WP_REST_Response {
 	$response = new WP_REST_Response( hwk_public_content_types(), 200 );
+	$response->header( 'Cache-Control', 'no-store' );
+
+	return $response;
+}
+
+/**
+ * GET /headless/v1/content-types/stats.
+ */
+function hwk_rest_content_types_stats(): WP_REST_Response {
+	$schema = hwk_content_types_schema();
+	$types  = array();
+	$fields = array();
+
+	foreach ( $schema['types'] as $key => $type ) {
+		$types[ $key ] = array(
+			'slug'  => (string) $type['slug'],
+			'posts' => hwk_content_types_post_count( (string) $type['slug'] ),
+		);
+
+		foreach ( (array) $type['fields'] as $field ) {
+			$fields[ $key ][ (string) $field['key'] ] = hwk_content_types_meta_count( (string) $field['key'] );
+		}
+	}
+
+	foreach ( $schema['fields'] as $post_type => $group ) {
+		foreach ( (array) $group as $field ) {
+			$fields[ $post_type ][ (string) $field['key'] ] = hwk_content_types_meta_count( (string) $field['key'] );
+		}
+	}
+
+	$response = new WP_REST_Response(
+		array(
+			'types'  => $types,
+			'fields' => $fields,
+		),
+		200
+	);
 	$response->header( 'Cache-Control', 'no-store' );
 
 	return $response;
