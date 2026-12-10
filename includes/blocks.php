@@ -55,6 +55,10 @@ function hwk_block_catalog(): array {
 function hwk_public_block_catalog(): array {
 	$public = array();
 
+	if ( ! hwk_feature_enabled( 'blocks' ) ) {
+		return $public;
+	}
+
 	foreach ( hwk_block_catalog() as $name => $block ) {
 		$public[] = array(
 			'name'       => (string) $name,
