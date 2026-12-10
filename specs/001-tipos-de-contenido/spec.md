@@ -5,7 +5,7 @@ actualizado: 2026-12-10
 
 # Spec 001 — Tipos de contenido en el kit
 
-Estado: implementada (2026-12-10).
+Estado: implementada (2026-12-10); pendiente T19 (meta box clásico para tipos sin editor de bloques).
 
 ## 1. Contexto y objetivo
 

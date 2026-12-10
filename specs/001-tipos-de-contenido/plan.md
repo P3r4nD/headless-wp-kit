@@ -117,6 +117,8 @@ post, asigna idioma y, si se pide, enlaza la traducción con
   muestra «Ya existe» y ofrece crear la traducción.
 - Al guardar, crea por `POST /headless/v1/entities`, cierra el modal y
   selecciona el ID.
+- Pendiente T19: los tipos sin `editor` usan el editor clásico; hace falta un
+  meta box con los mismos campos.
 
 ## 7. Administración
 

@@ -117,3 +117,11 @@ de sintaxis.
   RF-19, RF-20
   - Hecho cuando: la checklist pasa en el WordPress del laboratorio y el sitio
     existente no cambia.
+
+- [ ] **T19. Meta box clásico.** Para tipos sin editor de bloques, registrar un
+  meta box con los campos del esquema (texto, select, url, fecha, entero,
+  booleano, lista y referencia), con nonce y guardado saneado.
+  RF-7
+  - Hecho cuando: el museo muestra y guarda ciudad, país, web, tipo, rol y alias
+    en el editor clásico, sin depender de Gutenberg.
+
