@@ -360,6 +360,31 @@ function hwk_render_settings_page(): void {
 	<div class="wrap">
 		<h1><?php echo esc_html__( 'Headless WP Kit', 'headless-wp-kit' ); ?></h1>
 
+		<?php
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( (string) $_GET['tab'] ) : 'settings';
+		$tabs = array( 'settings' => __( 'Ajustes', 'headless-wp-kit' ) );
+
+		if ( hwk_content_types_enabled() && hwk_content_types_can_manage() ) {
+			$tabs['content-types'] = __( 'Tipos de contenido', 'headless-wp-kit' );
+		}
+
+		if ( ! isset( $tabs[ $tab ] ) ) {
+			$tab = 'settings';
+		}
+		?>
+
+		<nav class="nav-tab-wrapper">
+			<?php foreach ( $tabs as $tab_slug => $tab_label ) : ?>
+				<a href="<?php echo esc_url( add_query_arg( array( 'page' => 'headless-wp-kit', 'tab' => $tab_slug ), admin_url( 'options-general.php' ) ) ); ?>" class="nav-tab <?php echo $tab === $tab_slug ? 'nav-tab-active' : ''; ?>">
+					<?php echo esc_html( $tab_label ); ?>
+				</a>
+			<?php endforeach; ?>
+		</nav>
+
+		<?php if ( 'content-types' === $tab && function_exists( 'hwk_render_content_types_tab' ) ) : ?>
+			<?php hwk_render_content_types_tab(); ?>
+		<?php else : ?>
+
 		<?php if ( isset( $_GET['hwk_seeded'] ) ) : ?>
 			<div class="notice notice-success is-dismissible"><p><?php echo esc_html__( 'Example terms created.', 'headless-wp-kit' ); ?></p></div>
 		<?php endif; ?>
@@ -445,6 +470,7 @@ function hwk_render_settings_page(): void {
 				<p><?php echo esc_html__( 'Create the example sections and formats if they do not exist.', 'headless-wp-kit' ); ?></p>
 				<?php submit_button( __( 'Create example terms', 'headless-wp-kit' ), 'secondary', 'submit', false ); ?>
 			</form>
+		<?php endif; ?>
 		<?php endif; ?>
 	</div>
 	<?php

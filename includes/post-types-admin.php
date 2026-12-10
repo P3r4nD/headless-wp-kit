@@ -7,32 +7,24 @@
 
 defined( 'ABSPATH' ) || exit;
 
-add_action( 'admin_menu', 'hwk_content_types_admin_menu' );
 add_action( 'admin_enqueue_scripts', 'hwk_content_types_admin_assets' );
 add_action( 'enqueue_block_editor_assets', 'hwk_content_types_editor_assets' );
-
-/**
- * Register the screen only when the feature is enabled.
- */
-function hwk_content_types_admin_menu(): void {
-	if ( ! hwk_content_types_enabled() ) {
-		return;
-	}
-
-	$GLOBALS['hwk_content_types_page_hook'] = add_options_page(
-		__( 'Tipos de contenido', 'headless-wp-kit' ),
-		__( 'Tipos de contenido', 'headless-wp-kit' ),
-		HWK_CONTENT_TYPES_CAPABILITY,
-		'headless-wp-kit-content-types',
-		'hwk_render_content_types_page'
-	);
-}
 
 /**
  * Enqueue the React app only on our screen.
  */
 function hwk_content_types_admin_assets( string $hook ): void {
-	if ( ( $GLOBALS['hwk_content_types_page_hook'] ?? '' ) !== $hook ) {
+	if ( 'settings_page_headless-wp-kit' !== $hook ) {
+		return;
+	}
+
+	if ( ! hwk_content_types_enabled() || ! hwk_content_types_can_manage() ) {
+		return;
+	}
+
+	$tab = isset( $_GET['tab'] ) ? sanitize_key( (string) $_GET['tab'] ) : '';
+
+	if ( 'content-types' !== $tab ) {
 		return;
 	}
 
@@ -76,24 +68,18 @@ function hwk_content_types_admin_assets( string $hook ): void {
 }
 
 /**
- * Screen markup. The React app mounts on the root element.
+ * Content types tab inside the kit settings screen.
  */
-function hwk_render_content_types_page(): void {
-	if ( ! hwk_content_types_can_manage() ) {
-		wp_die( esc_html__( 'No tienes permiso para gestionar tipos de contenido.', 'headless-wp-kit' ) );
-	}
-
-	echo '<div class="wrap">';
-	echo '<h1>' . esc_html__( 'Tipos de contenido', 'headless-wp-kit' ) . '</h1>';
-
-	if ( ! hwk_content_types_enabled() ) {
+function hwk_render_content_types_tab(): void {
+	if ( ! hwk_content_types_enabled() || ! hwk_content_types_can_manage() ) {
 		echo '<div class="notice notice-warning"><p>';
-		echo esc_html__( 'Activa el perfil «Content types» en Headless WP Kit para usar esta pantalla.', 'headless-wp-kit' );
-		echo '</p></div></div>';
+		echo esc_html__( 'Activa el perfil «Content types» y usa una cuenta con permiso para gestionar tipos de contenido.', 'headless-wp-kit' );
+		echo '</p></div>';
 
 		return;
 	}
 
+	echo '<h2>' . esc_html__( 'Tipos de contenido', 'headless-wp-kit' ) . '</h2>';
 	echo '<p>';
 	echo esc_html__( 'Define tipos, campos y relaciones. Los cambios se guardan en el esquema del kit y se publican por REST.', 'headless-wp-kit' );
 	echo '</p>';
@@ -101,7 +87,6 @@ function hwk_render_content_types_page(): void {
 	echo '<noscript><p>';
 	echo esc_html__( 'Esta pantalla necesita JavaScript.', 'headless-wp-kit' );
 	echo '</p></noscript>';
-	echo '</div>';
 }
 
 /**

@@ -24,11 +24,11 @@ hwk_grant_content_types_capability();
 $admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
 wp_set_current_user( (int) ( $admins[0] ?? 0 ) );
 
-$GLOBALS['hwk_content_types_page_hook'] = 'settings_page_headless-wp-kit-content-types';
-do_action( 'admin_enqueue_scripts', 'settings_page_headless-wp-kit-content-types' );
+$_GET['tab'] = 'content-types';
+do_action( 'admin_enqueue_scripts', 'settings_page_headless-wp-kit' );
 
 ob_start();
-hwk_render_content_types_page();
+hwk_render_content_types_tab();
 $html = (string) ob_get_clean();
 
 $checks = array(
@@ -39,6 +39,12 @@ $checks = array(
 	'root markup'     => str_contains( $html, 'hwk-content-types-root' ),
 	'no-js notice'    => str_contains( $html, 'noscript' ),
 );
+
+ob_start();
+hwk_render_settings_page();
+$page = (string) ob_get_clean();
+
+$checks['tab in kit page'] = str_contains( $page, 'nav-tab-wrapper' ) && str_contains( $page, 'hwk-content-types-root' );
 
 $failures = array();
 
