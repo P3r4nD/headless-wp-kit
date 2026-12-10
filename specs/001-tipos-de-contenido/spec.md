@@ -1,0 +1,154 @@
+---
+estado: borrador
+actualizado: 2026-12-10
+---
+
+# Spec 001 — Tipos de contenido en el kit
+
+Estado: borrador; pendiente de aprobación del propietario.
+
+## 1. Contexto y objetivo
+
+El kit registra hoy un modelo editorial fijo (autores, secciones, temas, formatos)
+y un catálogo de bloques. Todo lo que no encaja en ese modelo se resuelve con
+meta suelta o con código a medida.
+
+El sitio de Aparences necesita una entidad **museo** reutilizable: los datos del
+museo se introducen una vez y la exposición solo lo selecciona. Hardcodear
+«museo» en el kit convertiría el plugin en un plugin de museos y obligaría a
+tocar código para el siguiente tipo de contenido.
+
+El objetivo es que el kit ofrezca un **gestor declarativo de tipos de
+contenido**: tipos, campos, relaciones, REST, editor y un modal para crear la
+entidad referenciada. El museo es la primera definición, no un concepto del
+kit.
+
+## 2. Usuarios
+
+- **Administrador del sitio:** crea tipos y campos desde wp-admin, sin código.
+- **Editor:** selecciona un museo al editar una exposición y lo crea si falta.
+- **Desarrollador:** consume el esquema y el contrato REST desde la app y el
+  frontend.
+
+## 3. Historias de usuario
+
+- **HU-1.** Como administrador, quiero crear un tipo de contenido con sus
+  etiquetas, soportes y REST sin tocar código.
+- **HU-2.** Como administrador, quiero añadir campos a un tipo nuevo o a uno
+  existente (`post`, `page`) desde la misma pantalla.
+- **HU-3.** Como administrador, quiero definir una relación con otro tipo y
+  decidir si es simple o múltiple.
+- **HU-4.** Como editor, quiero buscar y seleccionar un museo mientras edito una
+  exposición.
+- **HU-5.** Como editor, quiero crear el museo que falta desde un modal, sin
+  salir del post.
+- **HU-6.** Como editor, quiero que el selector respete los idiomas y no me
+  obligue a duplicar un museo que ya existe en otro idioma.
+- **HU-7.** Como desarrollador, quiero exportar e importar el esquema y leerlo
+  por REST.
+
+## 4. Definiciones
+
+- **Tipo de contenido:** post type registrado desde un esquema, no desde código.
+- **Campo:** definición de meta (clave, tipo, input, validación).
+- **Relación:** campo `post_reference` que apunta a otro tipo.
+- **Esquema:** JSON versionado que describe tipos, campos y relaciones.
+- **Clave bloqueada:** slug del tipo y clave del campo no cambian después de
+  crearse.
+
+## 5. Requisitos funcionales
+
+- **RF-1.** El sistema permite crear un tipo desde la UI con slug, etiquetas,
+  soportes, visibilidad, REST y rewrite.
+- **RF-2.** CUANDO el tipo se guarda, EL SISTEMA lo registra en `init` y lo
+  expone en REST con el `rest_base` elegido.
+- **RF-3.** El sistema permite añadir campos a tipos nuevos y a los nativos
+  `post` y `page`, con clave, etiqueta, tipo, input, obligatorio y opciones.
+- **RF-4.** CUANDO un campo se guarda, EL SISTEMA lo registra como meta con
+  sanitizado, autorización y `show_in_rest`.
+- **RF-5.** El sistema permite definir un campo `post_reference` con tipo
+  destino, simple o múltiple y filtrado por idioma.
+- **RF-6.** CUANDO un post tiene una relación, EL SISTEMA expone por REST el
+  resumen del destino (id, nombre, idioma y campos públicos), no solo el ID.
+- **RF-7.** El editor renderiza los campos del tipo en el post: meta box o panel
+  de Gutenberg según el tipo de campo.
+- **RF-8.** El campo de relación se muestra como selector con búsqueda sobre el
+  tipo destino.
+- **RF-9.** SI la búsqueda no encuentra la entidad, ENTONCES el editor ofrece
+  «Crear <singular>» y abre un modal con los campos del tipo destino, el título
+  precargado y el idioma del post actual.
+- **RF-10.** CUANDO se envía el modal, EL SISTEMA valida, crea la entidad por
+  REST, cierra el modal y deja el nuevo ID seleccionado.
+- **RF-11.** ANTES de crear, EL SISTEMA busca duplicados por nombre normalizado
+  en todos los idiomas y, si existe, ofrece enlazarlo o crear la traducción.
+- **RF-12.** El sistema añade los tipos creados a los tipos traducibles de
+  Polylang; el selector muestra el idioma y prioriza el del post.
+- **RF-13.** El sistema exporta e importa el esquema como JSON versionado; la
+  importación valida y pide confirmación antes de sobrescribir.
+- **RF-14.** SI se intenta cambiar el slug de un tipo o la clave de un campo ya
+  creados, ENTONCES el sistema lo rechaza con un mensaje claro.
+- **RF-15.** El endpoint de capacidades incluye tipos, campos, relaciones y
+  `rest_base`.
+- **RF-16.** CUANDO se desactiva un tipo, EL SISTEMA deja de registrarlo pero no
+  borra sus posts ni sus datos.
+- **RF-17.** El sistema exige capacidad y nonce en la UI, y sanea toda la
+  entrada.
+- **RF-18.** El sistema no ejecuta código procedente del esquema: los inputs
+  están limitados a tipos conocidos.
+- **RF-19.** El build con `wp-scripts` genera los assets de administración y
+  editor; el ZIP incluye `build/` y excluye `node_modules/` y `src/`.
+- **RF-20.** Si la funcionalidad no está activada, el kit mantiene el
+  comportamiento actual.
+
+## 6. Requisitos no funcionales
+
+- **RNF-1.** Seguridad: capacidad, nonce, sanitizado y autorización REST; sin
+  ejecución de código desde la UI.
+- **RNF-2.** Compatibilidad con WordPress 6.5+, PHP 8.1+ y Polylang opcional.
+- **RNF-3.** El esquema se cachea; no se consulta la base en cada petición.
+- **RNF-4.** El build es reproducible: `npm ci`, lockfile y salida determinista.
+- **RNF-5.** Sin regresiones en perfiles, bloques, preview, redirecciones ni
+  auditoría existentes.
+- **RNF-6.** La UI y el modal son accesibles por teclado y con etiquetas.
+- **RNF-7.** Los textos son traducibles.
+- **RNF-8.** El esquema es versionado; cualquier migración es explícita.
+
+## 7. Casos límite
+
+- Slug o clave de campo duplicados o reservados.
+- Tipo destino borrado o desactivado.
+- Importación con versión desconocida o tipo de campo no soportado.
+- Museo duplicado en otro idioma.
+- Usuario sin permiso para crear el tipo destino.
+- Polylang desactivado.
+- Tipo con posts al desactivarse.
+- Relación a un tipo sin REST.
+- Cambio de slug o clave después de crear datos.
+
+## 8. Fuera de alcance
+
+- Un constructor CMS completo sin código.
+- Taxonomías creadas desde la UI (v1).
+- Tipos jerárquicos, capacidades personalizadas y repeaters complejos.
+- Renderizado público de los tipos: eso es del sitio.
+- Migración o importación de datos: eso es de la app.
+- Página pública de museo.
+
+## 9. Criterios de finalización
+
+- Se crea el tipo museo desde la UI y se añade `museum_id` a `post`.
+- Un editor selecciona un museo y crea uno nuevo desde el modal.
+- El duplicado en otro idioma se detecta y se ofrece traducir.
+- REST devuelve el esquema y el resumen de la relación.
+- Export/import hacen ida y vuelta.
+- Slug y clave quedan bloqueados.
+- Polylang funciona con y sin el plugin.
+- El ZIP con `build/` se instala y el sitio existente no cambia.
+
+## 10. Dudas abiertas
+
+- **[NECESITA ACLARACIÓN]** ¿Capacidad dedicada o `manage_options`?
+- **[NECESITA ACLARACIÓN]** ¿El tipo museo será público en el futuro o solo
+  enlace externo?
+- **[NECESITA ACLARACIÓN]** ¿El modal crea solo el idioma actual o también la
+  traducción de golpe?
