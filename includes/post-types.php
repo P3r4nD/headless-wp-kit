@@ -19,6 +19,8 @@ define( 'HWK_CONTENT_TYPES_CAPABILITY', 'manage_hwk_content_types' );
 add_action( 'init', 'hwk_register_content_types', 5 );
 add_action( 'init', 'hwk_register_content_type_fields', 6 );
 add_action( 'admin_init', 'hwk_maybe_grant_content_types_capability' );
+add_action( 'rest_api_init', 'hwk_register_content_types_routes' );
+add_filter( 'pll_get_post_types', 'hwk_content_types_polylang_post_types', 10, 2 );
 
 /**
  * Whether the content type manager is enabled by the active profile.
@@ -718,4 +720,442 @@ function hwk_grant_content_types_capability(): void {
 	if ( $role && ! $role->has_cap( HWK_CONTENT_TYPES_CAPABILITY ) ) {
 		$role->add_cap( HWK_CONTENT_TYPES_CAPABILITY );
 	}
+}
+
+/**
+ * Whether the current user can manage the schema.
+ */
+function hwk_content_types_can_manage(): bool {
+	return is_user_logged_in() && current_user_can( HWK_CONTENT_TYPES_CAPABILITY );
+}
+
+/**
+ * Whether the current user can use the entity selector.
+ */
+function hwk_content_types_can_select(): bool {
+	return is_user_logged_in() && current_user_can( 'edit_posts' );
+}
+
+/**
+ * Whether the current user can open the create-entity flow.
+ */
+function hwk_content_types_can_create_entity(): bool {
+	return is_user_logged_in() && current_user_can( 'edit_posts' );
+}
+
+/**
+ * Fold a name for duplicate comparisons.
+ */
+function hwk_content_types_normalize_text( string $value ): string {
+	$value = remove_accents( $value );
+	$value = strtolower( $value );
+	$value = (string) preg_replace( '/[^a-z0-9]+/', ' ', $value );
+
+	return trim( (string) preg_replace( '/\s+/', ' ', $value ) );
+}
+
+/**
+ * Find a type by local key, slug or UUID.
+ *
+ * @param array<string, mixed>|null $schema Optional schema.
+ * @return array<string, mixed>|null
+ */
+function hwk_content_types_find_type( string $reference, ?array $schema = null ): ?array {
+	if ( '' === $reference ) {
+		return null;
+	}
+
+	$schema = $schema ?? hwk_content_types_schema();
+
+	foreach ( $schema['types'] as $key => $type ) {
+		if (
+			(string) $key === $reference
+			|| (string) ( $type['slug'] ?? '' ) === $reference
+			|| (string) ( $type['id'] ?? '' ) === $reference
+		) {
+			$type['_key'] = (string) $key;
+
+			return $type;
+		}
+	}
+
+	return null;
+}
+
+/**
+ * Summary of one entity for selectors and responses.
+ *
+ * @param WP_Post              $post Post.
+ * @param array<string, mixed> $type Type definition.
+ * @return array<string, mixed>
+ */
+function hwk_content_types_entity_summary( WP_Post $post, array $type ): array {
+	$meta = array();
+
+	foreach ( (array) ( $type['fields'] ?? array() ) as $field ) {
+		$key = (string) ( $field['key'] ?? '' );
+
+		if ( '' !== $key ) {
+			$meta[ $key ] = get_post_meta( $post->ID, $key, true );
+		}
+	}
+
+	return array(
+		'id'           => (int) $post->ID,
+		'name'         => get_the_title( $post ),
+		'slug'         => (string) $post->post_name,
+		'language'     => hwk_content_types_post_language( (int) $post->ID ),
+		'translations' => hwk_content_types_post_translations( (int) $post->ID ),
+		'meta'         => $meta,
+	);
+}
+
+/**
+ * Language slug of a post when Polylang is active.
+ */
+function hwk_content_types_post_language( int $post_id ): string {
+	if ( function_exists( 'pll_get_post_language' ) ) {
+		return (string) pll_get_post_language( $post_id, 'slug' );
+	}
+
+	return '';
+}
+
+/**
+ * Translation map of a post when Polylang is active.
+ *
+ * @return array<string, int>
+ */
+function hwk_content_types_post_translations( int $post_id ): array {
+	if ( function_exists( 'pll_get_post_translations' ) ) {
+		return (array) pll_get_post_translations( $post_id );
+	}
+
+	return array();
+}
+
+/**
+ * Add the schema types to Polylang's translated post types.
+ *
+ * @param array<string, string> $types Post types.
+ * @return array<string, string>
+ */
+function hwk_content_types_polylang_post_types( $types, $hide = false ): array {
+	$types = is_array( $types ) ? $types : array();
+
+	if ( ! hwk_content_types_enabled() ) {
+		return $types;
+	}
+
+	foreach ( hwk_content_types_schema()['types'] as $type ) {
+		$slug = (string) ( $type['slug'] ?? '' );
+
+		if ( '' !== $slug ) {
+			$types[ $slug ] = $slug;
+		}
+	}
+
+	return $types;
+}
+
+/**
+ * Register the content type REST routes.
+ */
+function hwk_register_content_types_routes(): void {
+	register_rest_route(
+		'headless/v1',
+		'/content-types',
+		array(
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => 'hwk_rest_content_types_get',
+				'permission_callback' => '__return_true',
+			),
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => 'hwk_rest_content_types_save',
+				'permission_callback' => 'hwk_content_types_can_manage',
+			),
+		)
+	);
+
+	register_rest_route(
+		'headless/v1',
+		'/content-types/(?P<id>[a-zA-Z0-9_-]+)',
+		array(
+			'methods'             => WP_REST_Server::DELETABLE,
+			'callback'            => 'hwk_rest_content_types_delete',
+			'permission_callback' => 'hwk_content_types_can_manage',
+		)
+	);
+
+	register_rest_route(
+		'headless/v1',
+		'/options',
+		array(
+			'methods'             => WP_REST_Server::READABLE,
+			'callback'            => 'hwk_rest_content_types_options',
+			'permission_callback' => 'hwk_content_types_can_select',
+		)
+	);
+
+	register_rest_route(
+		'headless/v1',
+		'/entities',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'hwk_rest_content_types_entity_create',
+			'permission_callback' => 'hwk_content_types_can_create_entity',
+		)
+	);
+}
+
+/**
+ * GET /headless/v1/content-types.
+ */
+function hwk_rest_content_types_get(): WP_REST_Response {
+	$response = new WP_REST_Response( hwk_public_content_types(), 200 );
+	$response->header( 'Cache-Control', 'no-store' );
+
+	return $response;
+}
+
+/**
+ * POST /headless/v1/content-types.
+ *
+ * @return WP_REST_Response|WP_Error
+ */
+function hwk_rest_content_types_save( WP_REST_Request $request ) {
+	$body = $request->get_json_params();
+
+	if ( ! is_array( $body ) ) {
+		return new WP_Error( 'hwk_content_types_body', 'El cuerpo debe ser un objeto JSON.', array( 'status' => 400 ) );
+	}
+
+	if ( isset( $body['schema'] ) && is_array( $body['schema'] ) ) {
+		$body = $body['schema'];
+	}
+
+	$saved = hwk_content_types_save( $body );
+
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	hwk_audit_log( 'content_types.save', 'schema', 0, array( 'revision' => (int) $saved['revision'] ) );
+
+	return new WP_REST_Response( $saved, 200 );
+}
+
+/**
+ * DELETE /headless/v1/content-types/{id}.
+ *
+ * @return WP_REST_Response|WP_Error
+ */
+function hwk_rest_content_types_delete( WP_REST_Request $request ) {
+	$reference = sanitize_text_field( (string) $request['id'] );
+	$schema    = hwk_content_types_schema();
+	$found     = false;
+	$slug      = '';
+
+	foreach ( $schema['types'] as $key => $type ) {
+		if (
+			(string) $key === $reference
+			|| (string) ( $type['slug'] ?? '' ) === $reference
+			|| (string) ( $type['id'] ?? '' ) === $reference
+		) {
+			$slug = (string) ( $type['slug'] ?? '' );
+			unset( $schema['types'][ $key ] );
+			$found = true;
+			break;
+		}
+	}
+
+	if ( ! $found ) {
+		return new WP_Error( 'hwk_content_types_not_found', 'Tipo no encontrado.', array( 'status' => 404 ) );
+	}
+
+	$saved = hwk_content_types_save( $schema );
+
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	hwk_audit_log( 'content_types.delete', 'schema', 0, array( 'type' => $slug ) );
+
+	return new WP_REST_Response( $saved, 200 );
+}
+
+/**
+ * GET /headless/v1/options.
+ *
+ * @return WP_REST_Response|WP_Error
+ */
+function hwk_rest_content_types_options( WP_REST_Request $request ) {
+	$schema    = hwk_content_types_schema();
+	$reference = sanitize_text_field( (string) $request->get_param( 'post_type' ) );
+	$type      = hwk_content_types_find_type( $reference, $schema );
+
+	if ( ! $type ) {
+		return new WP_Error( 'hwk_content_types_type', 'Tipo no encontrado.', array( 'status' => 404 ) );
+	}
+
+	$slug     = (string) $type['slug'];
+	$search   = sanitize_text_field( (string) $request->get_param( 'search' ) );
+	$lang     = sanitize_key( (string) $request->get_param( 'lang' ) );
+	$exact    = rest_sanitize_boolean( $request->get_param( 'exact' ) );
+	$per_page = (int) ( $request->get_param( 'per_page' ) ?: 20 );
+	$per_page = max( 1, min( 50, $per_page ) );
+
+	$args = array(
+		'post_type'      => $slug,
+		'post_status'    => 'publish',
+		'posts_per_page' => $exact ? 50 : $per_page,
+		'orderby'        => 'title',
+		'order'          => 'ASC',
+		'no_found_rows'  => true,
+	);
+
+	if ( '' !== $search ) {
+		$args['s'] = $search;
+	}
+
+	if ( '' !== $lang && 'all' !== $lang ) {
+		$args['lang'] = $lang;
+	} elseif ( 'all' === $lang ) {
+		$args['lang'] = '';
+	}
+
+	$posts = get_posts( $args );
+	$items = array();
+
+	foreach ( $posts as $post ) {
+		if ( $exact && hwk_content_types_normalize_text( get_the_title( $post ) ) !== hwk_content_types_normalize_text( $search ) ) {
+			continue;
+		}
+
+		$items[] = hwk_content_types_entity_summary( $post, $type );
+	}
+
+	$response = new WP_REST_Response(
+		array(
+			'items' => $items,
+			'type'  => array(
+				'key'    => (string) ( $type['_key'] ?? '' ),
+				'slug'   => $slug,
+				'fields' => (array) ( $type['fields'] ?? array() ),
+			),
+		),
+		200
+	);
+	$response->header( 'Cache-Control', 'no-store' );
+
+	return $response;
+}
+
+/**
+ * POST /headless/v1/entities.
+ *
+ * @return WP_REST_Response|WP_Error
+ */
+function hwk_rest_content_types_entity_create( WP_REST_Request $request ) {
+	$body = $request->get_json_params();
+
+	if ( ! is_array( $body ) ) {
+		return new WP_Error( 'hwk_content_types_body', 'El cuerpo debe ser un objeto JSON.', array( 'status' => 400 ) );
+	}
+
+	$schema = hwk_content_types_schema();
+	$type   = hwk_content_types_find_type( sanitize_text_field( (string) ( $body['type'] ?? '' ) ), $schema );
+
+	if ( ! $type ) {
+		return new WP_Error( 'hwk_content_types_type', 'Tipo no encontrado.', array( 'status' => 404 ) );
+	}
+
+	$slug  = (string) $type['slug'];
+	$title = sanitize_text_field( (string) ( $body['title'] ?? '' ) );
+
+	if ( '' === $title ) {
+		return new WP_Error( 'hwk_content_types_title', 'El título es obligatorio.', array( 'status' => 400 ) );
+	}
+
+	$status = (string) ( $body['status'] ?? 'publish' );
+	$status = in_array( $status, array( 'publish', 'draft' ), true ) ? $status : 'publish';
+
+	if ( 'publish' === $status && ! current_user_can( 'publish_posts' ) ) {
+		return new WP_Error( 'hwk_content_types_forbidden', 'No puedes publicar este tipo.', array( 'status' => 403 ) );
+	}
+
+	$lang           = sanitize_key( (string) ( $body['lang'] ?? '' ) );
+	$translation_of = absint( $body['translation_of'] ?? 0 );
+	$fields         = isset( $body['fields'] ) && is_array( $body['fields'] ) ? $body['fields'] : array();
+
+	if ( $translation_of ) {
+		$source = get_post( $translation_of );
+
+		if ( ! $source || $source->post_type !== $slug ) {
+			return new WP_Error( 'hwk_content_types_translation', 'La entidad de origen no es válida.', array( 'status' => 400 ) );
+		}
+
+		if ( '' === $lang ) {
+			return new WP_Error( 'hwk_content_types_language', 'Falta el idioma de la traducción.', array( 'status' => 400 ) );
+		}
+
+		foreach ( (array) ( $type['fields'] ?? array() ) as $field ) {
+			$key = (string) ( $field['key'] ?? '' );
+
+			if ( '' !== $key && ! array_key_exists( $key, $fields ) ) {
+				$fields[ $key ] = get_post_meta( $translation_of, $key, true );
+			}
+		}
+	}
+
+	$meta_input = array();
+
+	foreach ( (array) ( $type['fields'] ?? array() ) as $field ) {
+		$key = (string) ( $field['key'] ?? '' );
+
+		if ( '' !== $key && array_key_exists( $key, $fields ) ) {
+			$meta_input[ $key ] = hwk_content_types_sanitize_value( $fields[ $key ], $field );
+		}
+	}
+
+	$post_id = wp_insert_post(
+		array(
+			'post_type'   => $slug,
+			'post_title'  => $title,
+			'post_status' => $status,
+			'meta_input'  => $meta_input,
+		),
+		true
+	);
+
+	if ( is_wp_error( $post_id ) ) {
+		return $post_id;
+	}
+
+	if ( '' !== $lang && function_exists( 'pll_set_post_language' ) ) {
+		pll_set_post_language( $post_id, $lang );
+	}
+
+	if ( $translation_of && function_exists( 'pll_save_post_translations' ) ) {
+		$translations = hwk_content_types_post_translations( $translation_of );
+		$translations[ $lang ] = (int) $post_id;
+		pll_save_post_translations( $translations );
+	}
+
+	hwk_audit_log(
+		'content_types.entity.create',
+		$slug,
+		(int) $post_id,
+		array(
+			'lang'           => $lang,
+			'translation_of' => $translation_of,
+		)
+	);
+
+	$response = new WP_REST_Response( hwk_content_types_entity_summary( get_post( $post_id ), $type ), 201 );
+	$response->header( 'Cache-Control', 'no-store' );
+
+	return $response;
 }

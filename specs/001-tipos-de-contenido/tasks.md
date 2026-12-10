@@ -33,32 +33,32 @@ de sintaxis.
   - Hecho cuando: `get_post_type_object()` y `get_registered_meta_keys()`
     devuelven lo definido, y `/wp/v2/<rest_base>` responde.
 
-- [ ] **T5. Capacidad y activación.** Registrar
+- [x] **T5. Capacidad y activación.** Registrar
   `manage_hwk_content_types`, concederla a `administrator` al activar y
   comprobarla en la UI y en REST.
   RF-17
   - Hecho cuando: un administrador entra; un editor recibe 403.
 
-- [ ] **T6. Endpoint del esquema y CRUD.** `GET /headless/v1/content-types` y
+- [x] **T6. Endpoint del esquema y CRUD.** `GET /headless/v1/content-types` y
   CRUD con capacidad, validación y auditoría.
   RF-13, RF-15, RF-17
   - Hecho cuando: el esquema se lee sin sesión y solo un administrador puede
     crear, editar y borrar.
 
-- [ ] **T7. Opciones del selector.** `GET /headless/v1/options` con búsqueda,
+- [x] **T7. Opciones del selector.** `GET /headless/v1/options` con búsqueda,
   idioma, `exact` y resumen de cada entidad.
   RF-8, RF-11, RF-12
   - Hecho cuando: busca por nombre, filtra por idioma y detecta duplicado
     exacto.
 
-- [ ] **T8. Creación de entidades con idioma.**
+- [x] **T8. Creación de entidades con idioma.**
   `POST /headless/v1/entities` con tipo, título, campos, idioma y enlace de
   traducción.
   RF-9, RF-10, RF-11, RF-12
   - Hecho cuando: crea el post con su idioma y, si se pide, lo enlaza como
     traducción del existente.
 
-- [ ] **T9. Polylang.** Añadir los tipos a `pll_get_post_types`, resolver el
+- [x] **T9. Polylang.** Añadir los tipos a `pll_get_post_types`, resolver el
   idioma del post y las traducciones, y comprobar el caso sin Polylang.
   RF-12
   - Hecho cuando: el tipo aparece como traducible; sin Polylang todo sigue
