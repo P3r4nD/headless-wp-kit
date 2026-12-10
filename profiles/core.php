@@ -16,6 +16,7 @@ return array(
 		'blocks'       => true,
 		'editorial'    => false,
 		'agent_blocks' => false,
+		'content_types' => false,
 	),
 	'content_model' => array(),
 );

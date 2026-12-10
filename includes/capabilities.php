@@ -43,6 +43,7 @@ function hwk_rest_capabilities(): WP_REST_Response {
 				'description' => isset( $profile['description'] ) ? (string) $profile['description'] : '',
 			),
 			'features'    => isset( $profile['features'] ) && is_array( $profile['features'] ) ? $profile['features'] : array(),
+			'content_types' => hwk_public_content_types(),
 			'content'     => array(
 				'author_post_type' => isset( $model['author_post_type'] ) ? $model['author_post_type'] : null,
 				'taxonomies'       => isset( $model['taxonomies'] ) ? $model['taxonomies'] : array(),

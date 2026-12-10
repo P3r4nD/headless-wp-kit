@@ -57,8 +57,9 @@ function hwk_get_setting( string $key, $default = null ) {
  */
 function hwk_profile_slugs(): array {
 	return array(
-		'core'    => 'Core headless',
-		'example' => 'Example editorial site',
+		'core'          => 'Core headless',
+		'example'       => 'Example editorial site',
+		'content-types' => 'Content types',
 	);
 }
 

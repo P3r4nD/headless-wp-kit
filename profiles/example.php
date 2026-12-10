@@ -20,6 +20,7 @@ return array(
 		'blocks'       => true,
 		'editorial'    => true,
 		'agent_blocks' => true,
+		'content_types' => false,
 	),
 	'content_model' => array(
 		'author_post_type' => array(
