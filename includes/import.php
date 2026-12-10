@@ -621,15 +621,18 @@ function hwk_import_apply_item( array $item, array $type ): array {
 			}
 		}
 
-		$post_id = wp_insert_post(
-			array(
-				'post_type'   => $post_type,
-				'post_title'  => (string) $item['title'],
-				'post_status' => '' !== $item['status'] ? (string) $item['status'] : 'draft',
-				'meta_input'  => $meta_input,
-			),
-			true
+		$args = array(
+			'post_type'   => $post_type,
+			'post_title'  => (string) $item['title'],
+			'post_status' => '' !== $item['status'] ? (string) $item['status'] : 'draft',
+			'meta_input'  => $meta_input,
 		);
+
+		if ( '' !== (string) $item['slug'] ) {
+			$args['post_name'] = (string) $item['slug'];
+		}
+
+		$post_id = wp_insert_post( $args, true );
 
 		if ( is_wp_error( $post_id ) ) {
 			return array(

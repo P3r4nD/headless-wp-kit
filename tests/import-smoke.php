@@ -109,7 +109,7 @@ function hwk_import_smoke_request( array $payload ) {
 
 $museum_item = array(
 	'slug'   => 'musee-smoke',
-	'title'  => 'Musée Smoke',
+	'title'  => 'Museo de Prueba',
 	'lang'   => 'es',
 	'fields' => array(
 		'city'    => 'París',
@@ -160,7 +160,7 @@ $response = hwk_import_smoke_request(
 		'items'  => array(
 			array_merge(
 				$museum_item,
-				array( 'title' => 'Musée Smoke actualizado' )
+				array( 'title' => 'Museo de Prueba actualizado' )
 			),
 		),
 	)
@@ -168,7 +168,7 @@ $response = hwk_import_smoke_request(
 $data = $response->get_data();
 $checks['upsert action'] = 'updated' === ( $data['items'][0]['action'] ?? '' );
 $checks['upsert id']     = $museum_id === (int) ( $data['items'][0]['id'] ?? 0 );
-$checks['upsert title']  = 'Musée Smoke actualizado' === get_the_title( $museum_id );
+$checks['upsert title']  = 'Museo de Prueba actualizado' === get_the_title( $museum_id );
 $checks['upsert unique'] = 1 === count( get_posts( array( 'post_type' => 'hwk_museum', 'numberposts' => -1, 'post_status' => 'any' ) ) );
 
 $response = hwk_import_smoke_request(
