@@ -18,6 +18,34 @@ defined( 'ABSPATH' ) || exit;
  */
 function hwk_block_catalog(): array {
 	return array(
+		'hwk/expositions' => array(
+			'version'    => 1,
+			'title'      => 'Exposiciones',
+			'attributes' => array(
+				'title'       => array(
+					'type'    => 'string',
+					'default' => 'Exposiciones',
+				),
+				'limit'       => array(
+					'type'    => 'integer',
+					'default' => 12,
+					'min'     => 1,
+					'max'     => 24,
+				),
+				'link'        => array(
+					'type'    => 'string',
+					'default' => '/temas/exposiciones',
+				),
+				'linkLabel'   => array(
+					'type'    => 'string',
+					'default' => 'Ver todo',
+				),
+				'description' => array(
+					'type'    => 'string',
+					'default' => 'Exposiciones en curso, programadas y recientes.',
+				),
+			),
+		),
 		'hwk/home-latest' => array(
 			'version'    => 1,
 			'title'      => 'Últimos artículos',

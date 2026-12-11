@@ -14,6 +14,97 @@
 	const RangeControl = components.RangeControl;
 	const TextControl = components.TextControl;
 
+	blocks.registerBlockType( 'hwk/expositions', {
+		apiVersion: 3,
+		title: 'Exposiciones',
+		icon: 'calendar-alt',
+		category: 'theme',
+		attributes: {
+			title: { type: 'string', default: 'Exposiciones' },
+			limit: { type: 'integer', default: 12 },
+			link: { type: 'string', default: '/temas/exposiciones' },
+			linkLabel: { type: 'string', default: 'Ver todo' },
+			description: {
+				type: 'string',
+				default: 'Exposiciones en curso, programadas y recientes.',
+			},
+		},
+
+		edit: function ( props ) {
+			const attributes = props.attributes;
+			const setAttributes = props.setAttributes;
+			const blockProps = useBlockProps( {
+				className: 'hwk-block',
+				style: {
+					border: '1px solid #dcdcde',
+					borderLeft: '4px solid #2271b1',
+					padding: '12px 14px',
+					background: '#fff',
+				},
+			} );
+
+			return el(
+				'div',
+				blockProps,
+				el(
+					InspectorControls,
+					null,
+					el(
+						PanelBody,
+						{ title: 'Parámetros', initialOpen: true },
+						el( TextControl, {
+							label: 'Título de la sección',
+							value: attributes.title,
+							onChange: function ( value ) {
+								setAttributes( { title: value } );
+							},
+						} ),
+						el( RangeControl, {
+							label: 'Exposiciones en el carrusel',
+							value: attributes.limit,
+							min: 1,
+							max: 24,
+							onChange: function ( value ) {
+								setAttributes( { limit: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: 'Enlace «Ver todo»',
+							value: attributes.link,
+							onChange: function ( value ) {
+								setAttributes( { link: value } );
+							},
+						} ),
+						el( TextControl, {
+							label: 'Texto del enlace',
+							value: attributes.linkLabel,
+							onChange: function ( value ) {
+								setAttributes( { linkLabel: value } );
+							},
+						} ),
+						el( components.TextareaControl, {
+							label: 'Descripción',
+							value: attributes.description,
+							onChange: function ( value ) {
+								setAttributes( { description: value } );
+							},
+						} )
+					)
+				),
+				el( 'strong', { style: { display: 'block' } }, attributes.title || 'Exposiciones' ),
+				el(
+					'span',
+					{ style: { display: 'block', color: '#646970' } },
+					attributes.limit + ' tarjetas · ' + ( attributes.link || 'sin enlace' )
+				)
+			);
+		},
+
+		save: function () {
+			return null;
+		},
+	} );
+
 	blocks.registerBlockType( 'hwk/home-latest', {
 		apiVersion: 3,
 		title: 'Últimos artículos',
