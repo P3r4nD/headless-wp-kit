@@ -59,42 +59,90 @@ function hwk_register_exposition_rest_fields(): void {
 }
 
 /**
- * Public summary of the museum referenced by a post.
+ * Public summary of the museum referenced by a post, in the post language.
  *
  * @param int                  $post_id Post ID.
  * @param array<string, mixed> $type    Museum content type definition.
  * @return array<string, mixed>|null
  */
 function hwk_exposition_museum( int $post_id, array $type ): ?array {
-	static $cache = array();
-
 	$museum_id = absint( get_post_meta( $post_id, 'museum_id', true ) );
 
 	if ( ! $museum_id ) {
 		return null;
 	}
 
-	if ( array_key_exists( $museum_id, $cache ) ) {
-		return $cache[ $museum_id ];
+	$lang = function_exists( 'pll_get_post_language' )
+		? (string) pll_get_post_language( $post_id )
+		: '';
+
+	return hwk_museum_summary( $museum_id, $type, $lang );
+}
+
+/**
+ * Normalise a language code so it can be appended to a meta key.
+ *
+ * Unknown or malformed codes resolve to an empty string, which means "use the
+ * original name and city".
+ *
+ * @param string $lang Language code, for example `es` or `fr`.
+ */
+function hwk_museum_lang_key( string $lang ): string {
+	$lang = strtolower( trim( $lang ) );
+
+	return preg_match( '/^[a-z]{2}(?:[-_][a-z]{2})?$/', $lang ) ? $lang : '';
+}
+
+/**
+ * Resolve a museum summary for a language.
+ *
+ * The name comes from `alias_{lang}` and the city from `city_{lang}`. If either
+ * is missing, the original title or `city` field is used.
+ *
+ * @param int                  $museum_id Museum post ID.
+ * @param array<string, mixed> $type      Museum content type definition.
+ * @param string               $lang      Language code; empty for the original.
+ * @return array<string, mixed>|null
+ */
+function hwk_museum_summary( int $museum_id, array $type, string $lang = '' ): ?array {
+	static $cache = array();
+
+	$lang = hwk_museum_lang_key( $lang );
+	$key  = $museum_id . ':' . $lang;
+
+	if ( array_key_exists( $key, $cache ) ) {
+		return $cache[ $key ];
 	}
 
 	$museum = get_post( $museum_id );
 	$slug   = (string) ( $type['slug'] ?? '' );
 
 	if ( ! $museum || $museum->post_type !== $slug || 'publish' !== $museum->post_status ) {
-		$cache[ $museum_id ] = null;
+		$cache[ $key ] = null;
 
 		return null;
 	}
 
-	$cache[ $museum_id ] = array(
+	$name = $lang ? wp_strip_all_tags( (string) get_post_meta( $museum_id, 'alias_' . $lang, true ) ) : '';
+
+	if ( '' === trim( $name ) ) {
+		$name = wp_strip_all_tags( get_the_title( $museum ) );
+	}
+
+	$city = $lang ? (string) get_post_meta( $museum_id, 'city_' . $lang, true ) : '';
+
+	if ( '' === trim( $city ) ) {
+		$city = (string) get_post_meta( $museum_id, 'city', true );
+	}
+
+	$cache[ $key ] = array(
 		'id'      => $museum_id,
 		'slug'    => (string) $museum->post_name,
-		'name'    => wp_strip_all_tags( get_the_title( $museum ) ),
-		'city'    => (string) get_post_meta( $museum_id, 'city', true ),
+		'name'    => $name,
+		'city'    => $city,
 		'country' => (string) get_post_meta( $museum_id, 'country', true ),
 		'website' => (string) get_post_meta( $museum_id, 'website', true ),
 	);
 
-	return $cache[ $museum_id ];
+	return $cache[ $key ];
 }
