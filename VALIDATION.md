@@ -1,5 +1,59 @@
 # Validation
 
+## 2026-12-12 — Importación editorial (0.6.0)
+
+Environment:
+
+- WordPress lab (local container), PHP 8.3.
+- Plugin source copied to `wp-content/plugins/headless-wp-kit`; no ZIP install.
+- No WP-CLI in the container: the smoke ran with a small bootstrap that loads
+  `wp-load.php`.
+
+Tested:
+
+- `php -l` of `includes/import.php` and `tests/import-smoke.php`.
+- Existing smoke from 0.5.0: dry-run, create, upsert, unknown field, duplicate,
+  missing update, post meta and capability.
+- Editorial create with `content`, `excerpt`, two existing categories,
+  `museum_id` and draft status.
+- Update without editorial keys: the title changes and content, excerpt and
+  categories stay.
+- Update with content and categories: both replace; the excerpt stays.
+- Sanitization without `unfiltered_html`: a `<script>` block is removed.
+- Invalid category ID and a `post_tag` ID: 422 and no write.
+- Categories without `lang` on the Polylang lab site: 422, a clear error and no
+  write; the editorial requests declare `lang`.
+- Dry-run: `would_create`, content length and categories in the report, and no
+  write.
+- Editorial fields on the custom museum type: 422 and no write.
+- Batch with one invalid item: 422 and the valid item is not written.
+- The schema is restored and the temporary posts and terms are removed.
+- Result: `IMPORT SMOKE OK`.
+
+Reproduce:
+
+```bash
+wp eval-file tests/import-smoke.php
+```
+
+Without WP-CLI, with WordPress loaded:
+
+```bash
+cat > /tmp/run-import-smoke.php <<'PHP'
+<?php
+require '/var/www/html/wp-load.php';
+require '/var/www/html/wp-content/plugins/headless-wp-kit/tests/import-smoke.php';
+PHP
+php /tmp/run-import-smoke.php
+```
+
+Not tested:
+
+- The browser import modal and the editor panel.
+- Imports above the 500-item, 5 MB or 200k-character limits.
+- A real editor user without `unfiltered_html`; the smoke forces the capability
+  off for one request.
+
 ## 2026-11-24 — WordPress Playground smoke test
 
 Environment:

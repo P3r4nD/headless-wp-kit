@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
 define( 'HWK_IMPORT_CAPABILITY', 'import_hwk_content' );
 define( 'HWK_IMPORT_MAX_ITEMS', 500 );
 define( 'HWK_IMPORT_MAX_BYTES', 5 * 1024 * 1024 );
+define( 'HWK_IMPORT_MAX_CONTENT', 200000 );
+define( 'HWK_IMPORT_MAX_EXCERPT', 20000 );
 
 add_action( 'rest_api_init', 'hwk_register_import_route' );
 add_action( 'admin_init', 'hwk_maybe_grant_import_capability' );
@@ -166,6 +168,162 @@ function hwk_import_resolve_type( string $reference, array $schema ): ?array {
 }
 
 /**
+ * Whether a type accepts the editorial fields.
+ *
+ * Only the built-in post and page types are editorial. Custom types keep the
+ * meta-only contract of the content type manager.
+ *
+ * @param string $post_type Post type slug.
+ */
+function hwk_import_supports_editorial( string $post_type ): bool {
+	return in_array( $post_type, array( 'post', 'page' ), true );
+}
+
+/**
+ * Validate and sanitize the editorial fields of one item.
+ *
+ * Present means replace; absent means leave untouched. Categories are term
+ * IDs of the category taxonomy and are never created here.
+ *
+ * @param array<string, mixed> $item      Raw item.
+ * @param string               $post_type Target post type.
+ * @param array<int, string>   $errors    Errors, by reference.
+ * @return array<string, mixed>
+ */
+function hwk_import_prepare_editorial( array $item, string $post_type, array &$errors ): array {
+	$result = array(
+		'content_set'    => false,
+		'content'        => '',
+		'excerpt_set'    => false,
+		'excerpt'        => '',
+		'categories_set' => false,
+		'categories'     => array(),
+	);
+
+	$present = false;
+
+	foreach ( array( 'content', 'excerpt', 'categories' ) as $key ) {
+		if ( array_key_exists( $key, $item ) ) {
+			$present = true;
+			break;
+		}
+	}
+
+	if ( ! $present ) {
+		return $result;
+	}
+
+	if ( ! hwk_import_supports_editorial( $post_type ) ) {
+		$errors[] = 'Los campos editoriales solo se aceptan en post o page.';
+
+		return $result;
+	}
+
+	if ( array_key_exists( 'content', $item ) ) {
+		$result['content_set'] = true;
+
+		if ( ! is_string( $item['content'] ) ) {
+			$errors[] = 'content debe ser una cadena.';
+		} else {
+			$raw    = (string) $item['content'];
+			$length = hwk_import_text_length( $raw );
+
+			if ( $length > HWK_IMPORT_MAX_CONTENT ) {
+				$errors[] = 'content supera el límite de ' . HWK_IMPORT_MAX_CONTENT . ' caracteres.';
+			} else {
+				$result['content'] = current_user_can( 'unfiltered_html' )
+					? $raw
+					: wp_kses_post( $raw );
+			}
+		}
+	}
+
+	if ( array_key_exists( 'excerpt', $item ) ) {
+		$result['excerpt_set'] = true;
+
+		if ( ! is_string( $item['excerpt'] ) ) {
+			$errors[] = 'excerpt debe ser una cadena.';
+		} else {
+			$raw    = (string) $item['excerpt'];
+			$length = hwk_import_text_length( $raw );
+
+			if ( $length > HWK_IMPORT_MAX_EXCERPT ) {
+				$errors[] = 'excerpt supera el límite de ' . HWK_IMPORT_MAX_EXCERPT . ' caracteres.';
+			} else {
+				$result['excerpt'] = trim( wp_kses_post( $raw ) );
+			}
+		}
+	}
+
+	if ( array_key_exists( 'categories', $item ) ) {
+		$result['categories_set'] = true;
+
+		if ( ! is_array( $item['categories'] ) ) {
+			$errors[] = 'categories debe ser una lista de IDs de término.';
+		} else {
+			$seen = array();
+
+			foreach ( $item['categories'] as $value ) {
+				$term_id = 0;
+
+				if ( is_int( $value ) ) {
+					$term_id = $value;
+				} elseif ( is_string( $value ) && '' !== $value && ctype_digit( $value ) ) {
+					$term_id = (int) $value;
+				}
+
+				if ( $term_id <= 0 ) {
+					$errors[] = 'categories contiene un ID no válido.';
+					continue;
+				}
+
+				if ( isset( $seen[ $term_id ] ) ) {
+					continue;
+				}
+
+				$seen[ $term_id ] = true;
+				$term             = get_term( $term_id, 'category' );
+
+				if ( ! $term || is_wp_error( $term ) ) {
+					$errors[] = "La categoría $term_id no existe.";
+					continue;
+				}
+
+				$result['categories'][] = (int) $term->term_id;
+			}
+		}
+	}
+
+	return $result;
+}
+
+/**
+ * Length in characters, with a byte fallback.
+ *
+ * @param string $value Text.
+ */
+function hwk_import_text_length( string $value ): int {
+	return function_exists( 'mb_strlen' ) ? (int) mb_strlen( $value ) : strlen( $value );
+}
+
+/**
+ * Non-sensitive editorial indicators for the per-item report.
+ *
+ * The body and excerpt are never returned; only their lengths and the applied
+ * category IDs.
+ *
+ * @param array<string, mixed> $item Prepared item.
+ * @return array<string, mixed>
+ */
+function hwk_import_report_editorial( array $item ): array {
+	return array(
+		'content_length' => ! empty( $item['content_set'] ) ? hwk_import_text_length( (string) $item['content'] ) : null,
+		'excerpt_length' => ! empty( $item['excerpt_set'] ) ? hwk_import_text_length( (string) $item['excerpt'] ) : null,
+		'categories'     => ! empty( $item['categories_set'] ) ? array_values( (array) $item['categories'] ) : null,
+	);
+}
+
+/**
  * Validate and prepare the batch, then apply it or return a dry-run report.
  *
  * @param array<string, mixed> $type          Type.
@@ -213,14 +371,17 @@ function hwk_import_process( array $type, array $items, string $mode, string $re
 		$report = array();
 
 		foreach ( $prepared as $item ) {
-			$report[] = array(
-				'index'  => $item['index'],
-				'id'     => $item['id'] ? (int) $item['id'] : null,
-				'slug'   => (string) $item['slug'],
-				'action' => ! empty( $item['errors'] )
-					? 'error'
-					: ( 'create' === $item['action'] ? 'would_create' : 'would_update' ),
-				'errors' => (array) $item['errors'],
+			$report[] = array_merge(
+				array(
+					'index'  => $item['index'],
+					'id'     => $item['id'] ? (int) $item['id'] : null,
+					'slug'   => (string) $item['slug'],
+					'action' => ! empty( $item['errors'] )
+						? 'error'
+						: ( 'create' === $item['action'] ? 'would_create' : 'would_update' ),
+					'errors' => (array) $item['errors'],
+				),
+				hwk_import_report_editorial( $item )
 			);
 		}
 
@@ -242,12 +403,15 @@ function hwk_import_process( array $type, array $items, string $mode, string $re
 		$report = array();
 
 		foreach ( $prepared as $item ) {
-			$report[] = array(
-				'index'  => $item['index'],
-				'id'     => $item['id'] ? (int) $item['id'] : null,
-				'slug'   => (string) $item['slug'],
-				'action' => 'create' === $item['action'] ? 'would_create' : 'would_update',
-				'errors' => array(),
+			$report[] = array_merge(
+				array(
+					'index'  => $item['index'],
+					'id'     => $item['id'] ? (int) $item['id'] : null,
+					'slug'   => (string) $item['slug'],
+					'action' => 'create' === $item['action'] ? 'would_create' : 'would_update',
+					'errors' => array(),
+				),
+				hwk_import_report_editorial( $item )
 			);
 		}
 
@@ -275,12 +439,21 @@ function hwk_import_process( array $type, array $items, string $mode, string $re
 
 		if ( 'error' === $applied['action'] ) {
 			$failed++;
-			$report[] = array(
-				'index'  => $item['index'],
-				'id'     => $item['id'] ? (int) $item['id'] : null,
-				'slug'   => (string) $item['slug'],
-				'action' => 'error',
-				'errors' => (array) $applied['errors'],
+			$report_id = (int) ( $applied['id'] ?? 0 );
+
+			if ( ! $report_id && ! empty( $item['id'] ) ) {
+				$report_id = (int) $item['id'];
+			}
+
+			$report[] = array_merge(
+				array(
+					'index'  => $item['index'],
+					'id'     => $report_id ? $report_id : null,
+					'slug'   => (string) ( $applied['slug'] ?? $item['slug'] ),
+					'action' => 'error',
+					'errors' => (array) $applied['errors'],
+				),
+				hwk_import_report_editorial( $item )
 			);
 			continue;
 		}
@@ -291,12 +464,15 @@ function hwk_import_process( array $type, array $items, string $mode, string $re
 			$updated++;
 		}
 
-		$report[] = array(
-			'index'  => $item['index'],
-			'id'     => (int) $applied['id'],
-			'slug'   => (string) $applied['slug'],
-			'action' => (string) $applied['action'],
-			'errors' => array(),
+		$report[] = array_merge(
+			array(
+				'index'  => $item['index'],
+				'id'     => (int) $applied['id'],
+				'slug'   => (string) $applied['slug'],
+				'action' => (string) $applied['action'],
+				'errors' => array(),
+			),
+			hwk_import_report_editorial( $item )
 		);
 	}
 
@@ -328,7 +504,7 @@ function hwk_import_process( array $type, array $items, string $mode, string $re
  */
 function hwk_import_prepare_item( array $item, array $type, string $mode, string $request_status, string $default_lang, array &$seen, int $index ): array {
 	$errors  = array();
-	$allowed = array( 'id', 'slug', 'title', 'fields', 'status', 'lang', 'thumbnail_id', 'translation_of' );
+	$allowed = array( 'id', 'slug', 'title', 'fields', 'status', 'lang', 'thumbnail_id', 'translation_of', 'content', 'excerpt', 'categories' );
 
 	foreach ( array_keys( $item ) as $key ) {
 		if ( ! in_array( (string) $key, $allowed, true ) ) {
@@ -480,6 +656,12 @@ function hwk_import_prepare_item( array $item, array $type, string $mode, string
 		$meta[ $key ] = null === $value ? null : hwk_content_types_sanitize_value( $value, $field );
 	}
 
+	$editorial = hwk_import_prepare_editorial( $item, $post_type, $errors );
+
+	if ( ! empty( $editorial['categories_set'] ) && '' === $lang && function_exists( 'pll_languages_list' ) ) {
+		$errors[] = 'lang es obligatorio cuando se envían categories en un sitio multilingüe.';
+	}
+
 	$thumbnail_set = array_key_exists( 'thumbnail_id', $item );
 	$thumbnail     = $thumbnail_set ? absint( $item['thumbnail_id'] ) : 0;
 
@@ -517,6 +699,12 @@ function hwk_import_prepare_item( array $item, array $type, string $mode, string
 		'thumbnail_set'  => $thumbnail_set,
 		'thumbnail'      => $thumbnail,
 		'translation_of' => $translation_of,
+		'content_set'    => (bool) $editorial['content_set'],
+		'content'        => (string) $editorial['content'],
+		'excerpt_set'    => (bool) $editorial['excerpt_set'],
+		'excerpt'        => (string) $editorial['excerpt'],
+		'categories_set' => (bool) $editorial['categories_set'],
+		'categories'     => (array) $editorial['categories'],
 		'errors'         => $errors,
 	);
 }
@@ -628,6 +816,14 @@ function hwk_import_apply_item( array $item, array $type ): array {
 			'meta_input'  => $meta_input,
 		);
 
+		if ( ! empty( $item['content_set'] ) ) {
+			$args['post_content'] = (string) $item['content'];
+		}
+
+		if ( ! empty( $item['excerpt_set'] ) ) {
+			$args['post_excerpt'] = (string) $item['excerpt'];
+		}
+
 		if ( '' !== (string) $item['slug'] ) {
 			$args['post_name'] = (string) $item['slug'];
 		}
@@ -653,11 +849,21 @@ function hwk_import_apply_item( array $item, array $type ): array {
 			$args['post_status'] = (string) $item['status'];
 		}
 
+		if ( ! empty( $item['content_set'] ) ) {
+			$args['post_content'] = (string) $item['content'];
+		}
+
+		if ( ! empty( $item['excerpt_set'] ) ) {
+			$args['post_excerpt'] = (string) $item['excerpt'];
+		}
+
 		$post_id = wp_update_post( $args, true );
 
 		if ( is_wp_error( $post_id ) ) {
 			return array(
 				'action' => 'error',
+				'id'     => (int) $item['id'],
+				'slug'   => (string) $item['slug'],
 				'errors' => array( $post_id->get_error_message() ),
 			);
 		}
@@ -671,6 +877,19 @@ function hwk_import_apply_item( array $item, array $type ): array {
 		}
 
 		$action = 'updated';
+	}
+
+	if ( ! empty( $item['categories_set'] ) && ( 'update' === $item['action'] || array() !== (array) $item['categories'] ) ) {
+		$assigned = wp_set_post_categories( $post_id, array_map( 'absint', (array) $item['categories'] ), false );
+
+		if ( is_wp_error( $assigned ) ) {
+			return array(
+				'action' => 'error',
+				'id'     => (int) $post_id,
+				'slug'   => (string) get_post_field( 'post_name', $post_id ),
+				'errors' => array( $assigned->get_error_message() ),
+			);
+		}
 	}
 
 	if ( ! empty( $item['thumbnail_set'] ) ) {

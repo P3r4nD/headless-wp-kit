@@ -3,7 +3,7 @@ Contributors: headlesswpkit
 Tags: headless, rest-api, preview, decoupled, editorial
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,6 +68,12 @@ In Settings → Headless WP Kit. You can also filter it with `hwk_frontend_url`.
 No. Application passwords and other secrets belong to the users and the hosting environment. The plugin stores only settings and audit rows.
 
 == Changelog ==
+
+= 0.6.0 =
+* Importación editorial: `content`, `excerpt` y `categories` por ID de término existente en `post` y `page`.
+* Saneado con `wp_kses_post` salvo `unfiltered_html`, validación todo-o-nada e informe con longitudes y categorías aplicadas.
+* En sitios Polylang, `categories` exige `lang` para no asignar términos de otro idioma.
+* Presente sustituye; ausente no modifica. Contrato retrocompatible con 0.5.0.
 
 = 0.5.0 =
 * Resuelve el nombre y la ciudad del museo según el idioma de la exposición, con alias y ciudad por idioma (`es`, `fr`, `en`) y caída al valor original.
