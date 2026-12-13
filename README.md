@@ -13,6 +13,8 @@ backend; a separate frontend renders the public site.
 - Redirect and retired-path manifests.
 - A minimal audit table.
 - Application password support behind PHP-FPM and some hosting panels.
+- An optional access guard that requires WordPress authentication for the REST
+  API and the public site, without HTTP Basic Auth or IP allowlists.
 
 It does not include a frontend. The frontend can be Astro, Next, a static site or
 any application that consumes the WordPress REST API.
@@ -48,6 +50,7 @@ The active profile controls the features and content model.
 - Redirects and retired paths.
 - Audit.
 - CMS noindex.
+- Access control for the REST API and, optionally, the public site.
 
 ### Example editorial site
 
@@ -75,6 +78,31 @@ under `profiles/` and selected with the `profile` setting.
 
 Preview tokens are HMAC-signed with `wp_salt('auth')` and expire after the
 configured TTL. They are not stored in the database.
+
+## Access control
+
+The `access_control` feature has three modes, set in **Settings → Headless WP
+Kit → CMS access**:
+
+| Mode | Anonymous REST API | Anonymous public site |
+|---|---|---|
+| `open` | 200 | 200 |
+| `rest` | 401 | 200 |
+| `rest_and_web` | 401 | 404 |
+
+The guard only authenticates. Permissions still come from WordPress: a
+logged-in subscriber passes the guard and receives 403 where the route requires
+more.
+
+- People sign in at `wp-login.php` with their WordPress account.
+- Machines use an application password. No HTTP Basic Auth and no IP allowlist
+  is needed, so a changing IP does not break access.
+- The REST filter covers both `/wp-json/...` and `?rest_route=...`.
+- `/xmlrpc.php` answers 404 in the protected modes.
+- `wp-login.php`, `wp-admin`, `wp-cron.php` and `robots.txt` stay reachable.
+
+When the guard is active, routes documented as public (`capabilities`,
+`content-types`, `redirects`, `retired`) require authentication too.
 
 ## Preview flow
 
@@ -107,7 +135,8 @@ execution. Guides also require a level.
   `robots.txt`.
 - Do not reuse production credentials in a lab or a preview.
 - Do not expose the CMS admin or REST to the public beyond what the frontend
-  needs.
+  needs. Set **CMS access** to `rest` or `rest_and_web` when the CMS is not
+  meant to be read anonymously.
 - Review the generated settings and terms before publishing.
 
 ## Development

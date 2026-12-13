@@ -53,6 +53,10 @@ function hwk_rest_capabilities(): WP_REST_Response {
 			'frontend'    => array(
 				'url' => hwk_frontend_url(),
 			),
+			'access'      => array(
+				'enabled' => hwk_access_requires_auth(),
+				'mode'    => hwk_access_mode(),
+			),
 			'preview'     => array(
 				'enabled' => hwk_feature_enabled( 'preview' ),
 				'ttl'     => hwk_preview_ttl(),

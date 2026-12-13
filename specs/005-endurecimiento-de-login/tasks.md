@@ -1,5 +1,5 @@
 ---
-estado: propuesto
+estado: aprobado
 actualizado: 2026-12-13
 ---
 

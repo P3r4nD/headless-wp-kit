@@ -1,11 +1,11 @@
 ---
-estado: propuesta
+estado: aprobada
 actualizado: 2026-12-13
 ---
 
 # Spec 004 — Control de acceso al CMS
 
-Estado: propuesta (2026-12-13). Pendiente de aprobación del propietario.
+Estado: aprobada e implementada (2026-12-13). Validación en staging pendiente (T7).
 
 ## 1. Contexto y objetivo
 

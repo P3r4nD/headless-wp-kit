@@ -1,5 +1,67 @@
 # Validation
 
+## 2026-12-13 — Control de acceso al CMS (0.7.0)
+
+Environment:
+
+- Disposable WordPress in Podman: `mariadb:11.4` and
+  `wordpress:php8.3-apache`, WordPress 7.1.5, PHP 8.3.
+- Plugin source mounted at `wp-content/plugins/headless-wp-kit`; no ZIP install.
+- Pretty permalinks (`/%postname%/`) so `/wp-json/` reaches the REST API.
+- `WP_ENVIRONMENT_TYPE=local` in the disposable site. Application passwords are
+  only available over HTTPS or in a non-production environment, so the local
+  HTTP container needs this constant; production and staging use HTTPS.
+
+Tested:
+
+- `php -l` of `includes/access.php`, `includes/settings.php`,
+  `includes/capabilities.php`, the three profiles, `tests/access-smoke.php` and
+  `headless-wp-kit.php`.
+- `wp eval-file tests/access-smoke.php`: mode fallback, REST guard with and
+  without a user, a previous error preserved, the web 404 predicate, XML-RPC
+  and the `access` block in `/capabilities`. Result: `ACCESS SMOKE OK`.
+- The smoke caught a real bug: `rest_cookie_check_errors` returns `true` both
+  with a valid nonce and when there is no nonce at all, after clearing the
+  session. The guard now treats only `is_user_logged_in()` as authenticated.
+- HTTP matrix with `Host: localhost`, anonymous requests and a valid
+  application password:
+
+| Mode | `/wp-json/` | `/wp/v2/posts` | `?rest_route=` | `/` | `/wp-login.php` | `/robots.txt` | app password | XML-RPC |
+|---|---|---|---|---|---|---|---|---|
+| `open` | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `rest` | 401 | 401 | 401 | 200 | 200 | 200 | 200 | 404 |
+| `rest_and_web` | 401 | 401 | 401 | 404 | 200 | 200 | 200 | 404 |
+
+- The REST filter covers both `/wp-json/...` and `?rest_route=...`.
+- An application password reaches `/wp/v2/users/me` with 200 in the three modes.
+- Authentication and authorization stay separate: in `rest` mode a Subscriber
+  gets 200 on `GET /wp/v2/posts`, 403 on `POST /wp/v2/posts` and 403 on
+  `GET /wp/v2/settings`, while an anonymous request gets 401 on all three.
+- In WordPress 7.1 `GET /wp/v2/users` is public in the `view` context and
+  returns authors, so a 200 there is expected and not a guard bypass.
+
+Reproduce:
+
+```bash
+wp eval-file tests/access-smoke.php
+```
+
+HTTP matrix (inside the container, with pretty permalinks):
+
+```bash
+curl -s -H "Host: localhost" -o /dev/null -w '%{http_code}\n' http://127.0.0.1/wp-json/
+curl -s -H "Host: localhost" -u "admin:APP_PASSWORD" \
+  -o /dev/null -w '%{http_code}\n' http://127.0.0.1/wp-json/wp/v2/users/me
+```
+
+Not tested:
+
+- Staging over HTTPS and the real nginx edge; that is task T7.
+- The block editor with the guard active in a browser session.
+- Cookie sessions with a valid REST nonce; the smoke and the matrix use
+  application passwords and anonymous requests.
+- Multisite.
+
 ## 2026-12-12 — Importación editorial (0.6.0)
 
 Environment:

@@ -17,6 +17,7 @@ function hwk_default_settings(): array {
 		'profile'        => 'core',
 		'frontend_url'   => '',
 		'preview_ttl'    => 900,
+		'access_mode'    => 'open',
 		'webhook_url'    => '',
 		'webhook_secret' => '',
 	);
@@ -254,9 +255,14 @@ function hwk_sanitize_settings( $input ): array {
 
 	$frontend = isset( $input['frontend_url'] ) ? esc_url_raw( (string) $input['frontend_url'] ) : '';
 	$ttl      = isset( $input['preview_ttl'] ) ? absint( $input['preview_ttl'] ) : 900;
+	$access   = isset( $input['access_mode'] ) ? sanitize_key( (string) $input['access_mode'] ) : 'open';
 	$webhook  = isset( $input['webhook_url'] ) ? esc_url_raw( (string) $input['webhook_url'] ) : '';
 	$secret   = isset( $input['webhook_secret'] ) ? trim( (string) $input['webhook_secret'] ) : '';
 	$current  = hwk_get_settings();
+
+	if ( ! in_array( $access, hwk_access_modes(), true ) ) {
+		$access = 'open';
+	}
 
 	// An empty secret field keeps the stored one: the UI never shows it back.
 	if ( '' === $secret && isset( $current['webhook_secret'] ) ) {
@@ -267,6 +273,7 @@ function hwk_sanitize_settings( $input ): array {
 		'profile'        => $profile,
 		'frontend_url'   => $frontend,
 		'preview_ttl'    => max( 60, min( 3600, $ttl ) ),
+		'access_mode'    => $access,
 		'webhook_url'    => $webhook,
 		'webhook_secret' => $secret,
 	);
@@ -418,6 +425,19 @@ function hwk_render_settings_page(): void {
 					<td>
 						<input type="number" min="60" max="3600" step="60" id="hwk-preview-ttl" name="hwk_settings[preview_ttl]" value="<?php echo esc_attr( (string) $settings['preview_ttl'] ); ?>">
 						<p class="description"><?php echo esc_html__( 'Seconds. Between 60 and 3600.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hwk-access-mode"><?php echo esc_html__( 'CMS access', 'headless-wp-kit' ); ?></label></th>
+					<td>
+						<select id="hwk-access-mode" name="hwk_settings[access_mode]">
+							<?php foreach ( hwk_access_mode_labels() as $mode => $label ) : ?>
+								<option value="<?php echo esc_attr( $mode ); ?>" <?php selected( $settings['access_mode'], $mode ); ?>>
+									<?php echo esc_html( $label ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description"><?php echo esc_html__( 'People sign in with their WordPress account; machines use an application password. The login form stays reachable from the internet.', 'headless-wp-kit' ); ?></p>
 					</td>
 				</tr>
 				<tr>

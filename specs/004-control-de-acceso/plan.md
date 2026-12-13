@@ -1,5 +1,5 @@
 ---
-estado: propuesto
+estado: aprobado
 actualizado: 2026-12-13
 ---
 
@@ -62,7 +62,7 @@ la sesión cuando falta el nonce (RF-5). Con prioridad 110:
 add_filter( 'rest_authentication_errors', 'hwk_access_rest_guard', 110 );
 
 function hwk_access_rest_guard( $result ) {
-	if ( true === $result || is_wp_error( $result ) ) {
+	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
 
@@ -82,6 +82,9 @@ Notas:
 
 - `is_user_logged_in()` cubre cookie con nonce y application password, porque
   ambas resuelven el usuario por `determine_current_user`.
+- `rest_cookie_check_errors` devuelve `true` tanto con nonce válido como sin
+  nonce, después de anular la sesión. Por eso `true` no se interpreta como
+  «autenticado»: la señal fiable es el usuario actual. Lo detectó el humo.
 - Un error previo (nonce inválido) se respeta tal cual.
 - El filtro se aplica en `WP_REST_Server::serve_request()`, así que
   `rest_do_request()` no lo ejerce (RF-15). El test debe invocar

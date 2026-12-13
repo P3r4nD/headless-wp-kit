@@ -13,14 +13,15 @@ return array(
 	'name'        => 'Example editorial site',
 	'description' => 'A generic editorial profile with authors, sections, topics, formats, signature and agent blocks.',
 	'features'    => array(
-		'preview'      => true,
-		'redirects'    => true,
-		'audit'        => true,
-		'cms_noindex'  => true,
-		'blocks'       => true,
-		'editorial'    => true,
-		'agent_blocks' => true,
-		'content_types' => false,
+		'preview'        => true,
+		'redirects'      => true,
+		'audit'          => true,
+		'cms_noindex'    => true,
+		'blocks'         => true,
+		'editorial'      => true,
+		'agent_blocks'   => true,
+		'content_types'  => false,
+		'access_control' => true,
 	),
 	'content_model' => array(
 		'author_post_type' => array(

@@ -22,6 +22,7 @@ It provides:
 * Redirect and retired-path manifests.
 * A minimal audit log.
 * Application password support behind PHP-FPM and some hosting panels.
+* An optional access guard that requires WordPress authentication for the REST API and the public site, without HTTP Basic Auth or IP lists.
 
 The plugin does not include a frontend. You can use Astro, Next, a static site or any application that consumes the WordPress REST API.
 
@@ -35,7 +36,8 @@ This plugin is for self-hosted WordPress. It is not a WordPress.com plugin.
 4. Choose the `core` or `example` profile.
 5. If you use the example profile, create its example terms from the settings screen.
 6. Create a read-only WordPress user and an application password for the frontend.
-7. Point the frontend at the REST API and the preview route.
+7. Optionally set **CMS access** to require authentication for the REST API and the public site.
+8. Point the frontend at the REST API and the preview route.
 
 The frontend must implement `/preview/<id>/` and consume the preview data from `/wp-json/headless/v1/preview/<id>?token=...`.
 
@@ -63,11 +65,28 @@ type is registered from the saved schema, not from plugin code.
 
 In Settings → Headless WP Kit. You can also filter it with `hwk_frontend_url`.
 
+= How do I close the CMS to anonymous readers? =
+
+Go to Settings → Headless WP Kit and set **CMS access** to **REST API** or
+**REST API and public site**. People sign in with their WordPress account and the
+frontend uses an application password. No HTTP Basic Auth or IP allowlist is
+needed, so a changing IP does not break access.
+
+With the guard active, routes that are otherwise public also require
+authentication: `capabilities`, `content-types`, `redirects` and `retired`.
+
 = Are credentials stored by the plugin? =
 
 No. Application passwords and other secrets belong to the users and the hosting environment. The plugin stores only settings and audit rows.
 
 == Changelog ==
+
+= 0.7.0 =
+* Control de acceso: modo `open`, `rest` o `rest_and_web` que exige autenticación de WordPress en la API REST y, opcionalmente, en la web pública.
+* 401 en `/wp-json` y en `?rest_route=` sin credenciales; 404 en la web pública no autenticada.
+* `/xmlrpc.php` cerrado en los modos protegidos.
+* Sin Basic Auth, sin listas de IP y sin dependencia de la red del cliente.
+* `/capabilities` informa del modo activo en `access`.
 
 = 0.6.0 =
 * Importación editorial: `content`, `excerpt` y `categories` por ID de término existente en `post` y `page`.

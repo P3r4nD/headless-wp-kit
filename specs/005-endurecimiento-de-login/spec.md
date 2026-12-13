@@ -1,11 +1,11 @@
 ---
-estado: propuesta
+estado: aprobada
 actualizado: 2026-12-13
 ---
 
 # Spec 005 — Endurecimiento del login
 
-Estado: propuesta (2026-12-13). Pendiente de aprobación del propietario.
+Estado: aprobada (2026-12-13). Implementación pendiente.
 
 ## 1. Contexto y objetivo
 
