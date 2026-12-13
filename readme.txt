@@ -3,7 +3,7 @@ Contributors: headlesswpkit
 Tags: headless, rest-api, preview, decoupled, editorial
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 0.6.0
+Stable tag: 0.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,7 @@ It provides:
 * A minimal audit log.
 * Application password support behind PHP-FPM and some hosting panels.
 * An optional access guard that requires WordPress authentication for the REST API and the public site, without HTTP Basic Auth or IP lists.
+* Optional login hardening: generic errors, attempt limits by IP and username, closed signup screens and no author enumeration.
 
 The plugin does not include a frontend. You can use Astro, Next, a static site or any application that consumes the WordPress REST API.
 
@@ -75,11 +76,22 @@ needed, so a changing IP does not break access.
 With the guard active, routes that are otherwise public also require
 authentication: `capabilities`, `content-types`, `redirects` and `retired`.
 
+= Does the login limit affect the frontend? =
+
+No. Application passwords and cookie sessions do not go through the login
+form, so they are never counted or locked. The limit only applies to
+`wp-login.php`.
+
 = Are credentials stored by the plugin? =
 
 No. Application passwords and other secrets belong to the users and the hosting environment. The plugin stores only settings and audit rows.
 
 == Changelog ==
+
+= 0.7.1 =
+* Endurecimiento del login (spec 005): mensajes genéricos, límite de intentos por IP y por usuario, bloqueo temporal, pantallas de inscripción cerradas y `?author=N` con 404.
+* Las application passwords y las sesiones por cookie no cuentan como intentos ni se bloquean.
+* Ajustes de umbrales, ventana y bloqueo, con aviso si la IP detectada es loopback o si el registro está abierto.
 
 = 0.7.0 =
 * Control de acceso: modo `open`, `rest` o `rest_and_web` que exige autenticación de WordPress en la API REST y, opcionalmente, en la web pública.

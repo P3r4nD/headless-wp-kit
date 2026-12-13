@@ -5,7 +5,7 @@ actualizado: 2026-12-13
 
 # Spec 005 — Endurecimiento del login
 
-Estado: aprobada (2026-12-13). Implementación pendiente.
+Estado: implementada (2026-12-13). Validación en staging pendiente.
 
 ## 1. Contexto y objetivo
 

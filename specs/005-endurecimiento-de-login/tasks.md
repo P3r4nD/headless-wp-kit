@@ -1,5 +1,5 @@
 ---
-estado: aprobado
+estado: implementado
 actualizado: 2026-12-13
 ---
 
@@ -8,33 +8,33 @@ actualizado: 2026-12-13
 Orden de dependencia. Cada tarea deja la suite del kit en verde o añade sus
 tests.
 
-- [ ] **T1. Módulo, ajustes y feature.** Crear `includes/login-guard.php`,
+- [x] **T1. Módulo, ajustes y feature.** Crear `includes/login-guard.php`,
   cargarlo desde `headless-wp-kit.php`, añadir las cuatro claves de ajuste, su
   saneado y la feature `login_hardening` al perfil `core`.
   RF-1, RF-13, RF-15
   - Hecho cuando: con el ajuste en `off` no cambia nada; con un valor inválido se
     normaliza; con la feature apagada queda inactivo.
 
-- [ ] **T2. IP, contadores y bloqueo.** Implementar la IP de cliente, los
+- [x] **T2. IP, contadores y bloqueo.** Implementar la IP de cliente, los
   transitorios por IP y por usuario, el enganche en `authenticate`,
   `wp_login_failed` y `wp_login`.
   RF-4, RF-5, RF-6, RF-8, RF-9
   - Hecho cuando: superado el umbral, la contraseña correcta se rechaza; un
     login correcto limpia los contadores; una application password no cuenta.
 
-- [ ] **T3. Mensajes genéricos.** Filtrar `login_errors` y devolver un mensaje de
+- [x] **T3. Mensajes genéricos.** Filtrar `login_errors` y devolver un mensaje de
   bloqueo genérico con tiempo restante.
   RF-2, RF-3, RF-7
   - Hecho cuando: usuario inexistente y contraseña incorrecta dan el mismo
     texto, y los campos vacíos conservan su mensaje.
 
-- [ ] **T4. Enumeración e inscripción.** Cerrar `?author=N`, `wp-signup.php` y
+- [x] **T4. Enumeración e inscripción.** Cerrar `?author=N`, `wp-signup.php` y
   `wp-registration.php` con 404, con predicados comprobables.
   RF-10, RF-11
   - Hecho cuando: `?author=1` devuelve 404 y las pantallas de inscripción
     también.
 
-- [ ] **T5. Panel, auditoría y tests.** Añadir filas de ajuste, IP detectada,
+- [x] **T5. Panel, auditoría y tests.** Añadir filas de ajuste, IP detectada,
   avisos de registro e IP de loopback, la entrada de auditoría y
   `tests/login-smoke.php`.
   RF-12, RF-14, RNF-5

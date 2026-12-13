@@ -16,10 +16,14 @@ function hwk_default_settings(): array {
 	return array(
 		'profile'        => 'core',
 		'frontend_url'   => '',
-		'preview_ttl'    => 900,
-		'access_mode'    => 'open',
-		'webhook_url'    => '',
-		'webhook_secret' => '',
+		'preview_ttl'     => 900,
+		'access_mode'     => 'open',
+		'login_hardening' => 'off',
+		'login_attempts'  => 5,
+		'login_window'    => 900,
+		'login_lockout'   => 900,
+		'webhook_url'     => '',
+		'webhook_secret'  => '',
 	);
 }
 
@@ -255,13 +259,21 @@ function hwk_sanitize_settings( $input ): array {
 
 	$frontend = isset( $input['frontend_url'] ) ? esc_url_raw( (string) $input['frontend_url'] ) : '';
 	$ttl      = isset( $input['preview_ttl'] ) ? absint( $input['preview_ttl'] ) : 900;
-	$access   = isset( $input['access_mode'] ) ? sanitize_key( (string) $input['access_mode'] ) : 'open';
-	$webhook  = isset( $input['webhook_url'] ) ? esc_url_raw( (string) $input['webhook_url'] ) : '';
-	$secret   = isset( $input['webhook_secret'] ) ? trim( (string) $input['webhook_secret'] ) : '';
-	$current  = hwk_get_settings();
+	$access    = isset( $input['access_mode'] ) ? sanitize_key( (string) $input['access_mode'] ) : 'open';
+	$hardening = isset( $input['login_hardening'] ) ? sanitize_key( (string) $input['login_hardening'] ) : 'off';
+	$attempts  = isset( $input['login_attempts'] ) ? absint( $input['login_attempts'] ) : 5;
+	$window    = isset( $input['login_window'] ) ? absint( $input['login_window'] ) : 900;
+	$lockout   = isset( $input['login_lockout'] ) ? absint( $input['login_lockout'] ) : 900;
+	$webhook   = isset( $input['webhook_url'] ) ? esc_url_raw( (string) $input['webhook_url'] ) : '';
+	$secret    = isset( $input['webhook_secret'] ) ? trim( (string) $input['webhook_secret'] ) : '';
+	$current   = hwk_get_settings();
 
 	if ( ! in_array( $access, hwk_access_modes(), true ) ) {
 		$access = 'open';
+	}
+
+	if ( ! in_array( $hardening, array( 'off', 'on' ), true ) ) {
+		$hardening = 'off';
 	}
 
 	// An empty secret field keeps the stored one: the UI never shows it back.
@@ -270,12 +282,16 @@ function hwk_sanitize_settings( $input ): array {
 	}
 
 	return array(
-		'profile'        => $profile,
-		'frontend_url'   => $frontend,
-		'preview_ttl'    => max( 60, min( 3600, $ttl ) ),
-		'access_mode'    => $access,
-		'webhook_url'    => $webhook,
-		'webhook_secret' => $secret,
+		'profile'         => $profile,
+		'frontend_url'    => $frontend,
+		'preview_ttl'     => max( 60, min( 3600, $ttl ) ),
+		'access_mode'     => $access,
+		'login_hardening' => $hardening,
+		'login_attempts'  => max( 1, min( 20, $attempts ) ),
+		'login_window'    => max( 60, min( 86400, $window ) ),
+		'login_lockout'   => max( 60, min( 86400, $lockout ) ),
+		'webhook_url'     => $webhook,
+		'webhook_secret'  => $secret,
 	);
 }
 
@@ -438,6 +454,50 @@ function hwk_render_settings_page(): void {
 							<?php endforeach; ?>
 						</select>
 						<p class="description"><?php echo esc_html__( 'People sign in with their WordPress account; machines use an application password. The login form stays reachable from the internet.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hwk-login-hardening"><?php echo esc_html__( 'Login hardening', 'headless-wp-kit' ); ?></label></th>
+					<td>
+						<select id="hwk-login-hardening" name="hwk_settings[login_hardening]">
+							<option value="off" <?php selected( $settings['login_hardening'], 'off' ); ?>><?php echo esc_html__( 'Off', 'headless-wp-kit' ); ?></option>
+							<option value="on" <?php selected( $settings['login_hardening'], 'on' ); ?>><?php echo esc_html__( 'On', 'headless-wp-kit' ); ?></option>
+						</select>
+						<p class="description"><?php echo esc_html__( 'Generic login errors, attempt limits and closed signup screens. Application passwords and cookie sessions are not affected.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hwk-login-attempts"><?php echo esc_html__( 'Login attempts', 'headless-wp-kit' ); ?></label></th>
+					<td>
+						<input type="number" min="1" max="20" step="1" id="hwk-login-attempts" name="hwk_settings[login_attempts]" value="<?php echo esc_attr( (string) $settings['login_attempts'] ); ?>">
+						<p class="description"><?php echo esc_html__( 'Failed attempts before a lockout. Between 1 and 20.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hwk-login-window"><?php echo esc_html__( 'Attempt window', 'headless-wp-kit' ); ?></label></th>
+					<td>
+						<input type="number" min="60" max="86400" step="60" id="hwk-login-window" name="hwk_settings[login_window]" value="<?php echo esc_attr( (string) $settings['login_window'] ); ?>">
+						<p class="description"><?php echo esc_html__( 'Seconds during which failures are counted. Between 60 and 86400.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="hwk-login-lockout"><?php echo esc_html__( 'Lockout', 'headless-wp-kit' ); ?></label></th>
+					<td>
+						<input type="number" min="60" max="86400" step="60" id="hwk-login-lockout" name="hwk_settings[login_lockout]" value="<?php echo esc_attr( (string) $settings['login_lockout'] ); ?>">
+						<p class="description"><?php echo esc_html__( 'Seconds the login stays closed after the threshold. Between 60 and 86400.', 'headless-wp-kit' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php echo esc_html__( 'Detected client IP', 'headless-wp-kit' ); ?></th>
+					<td>
+						<code><?php echo esc_html( hwk_login_client_ip() ); ?></code>
+						<p class="description"><?php echo esc_html__( 'Read from REMOTE_ADDR. If it is a loopback or proxy address, every visitor shares the same counter; configure the reverse proxy to forward the real address.', 'headless-wp-kit' ); ?></p>
+						<?php if ( in_array( hwk_login_client_ip(), array( '127.0.0.1', '::1' ), true ) ) : ?>
+							<div class="notice notice-warning inline"><p><?php echo esc_html__( 'The detected IP is loopback. With login hardening on, all users share one counter and a lockout blocks everyone.', 'headless-wp-kit' ); ?></p></div>
+						<?php endif; ?>
+						<?php if ( 'on' === $settings['login_hardening'] && get_option( 'users_can_register' ) ) : ?>
+							<div class="notice notice-warning inline"><p><?php echo esc_html__( 'User registration is open. The hardening closes the signup screens but does not change this option; turn it off unless you need it.', 'headless-wp-kit' ); ?></p></div>
+						<?php endif; ?>
 					</td>
 				</tr>
 				<tr>

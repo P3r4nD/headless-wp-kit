@@ -15,6 +15,8 @@ backend; a separate frontend renders the public site.
 - Application password support behind PHP-FPM and some hosting panels.
 - An optional access guard that requires WordPress authentication for the REST
   API and the public site, without HTTP Basic Auth or IP allowlists.
+- Optional login hardening: generic errors, attempt limits by IP and username,
+  closed signup screens and no author enumeration.
 
 It does not include a frontend. The frontend can be Astro, Next, a static site or
 any application that consumes the WordPress REST API.
@@ -103,6 +105,22 @@ more.
 
 When the guard is active, routes documented as public (`capabilities`,
 `content-types`, `redirects`, `retired`) require authentication too.
+
+## Login hardening
+
+The `login_hardening` feature is off by default. When it is on:
+
+- An unknown username and a wrong password return the same message.
+- Failures are counted by client IP and by username, with a configurable
+  window, threshold and lockout.
+- A correct password is rejected while the lockout is active.
+- A successful login clears both counters and locks.
+- Application passwords and cookie sessions are never counted or locked.
+- `?author=N`, `wp-signup.php` and `wp-registration.php` answer 404.
+
+The panel shows the client IP read from `REMOTE_ADDR` and warns when it is a
+loopback address or when registration is open. It never changes
+`users_can_register`.
 
 ## Preview flow
 

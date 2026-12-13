@@ -86,9 +86,11 @@ add_action( 'wp_login_failed', 'hwk_login_record_failure' );
 add_action( 'wp_login', 'hwk_login_clear_counters', 10, 2 );
 ```
 
-- **`authenticate` en prioridad 5**: se ejecuta antes de que WordPress valide
-  credenciales, así que el bloqueo corta el intento aunque la contraseña sea
-  correcta (RF-4).
+- **`authenticate` en prioridad 30**: los callbacks de credenciales corren en
+  prioridad 20 y sobrescriben un `WP_Error` devuelto antes, así que un filtro
+  en prioridad 5 no bloquearía una contraseña correcta. En prioridad 30 el
+  bloqueo se aplica después de validar la contraseña y la rechaza igualmente
+  (RF-4). El coste del hash se paga durante el bloqueo; es aceptable en v1.
 - **`wp_login_failed`**: cuenta el fallo. También se dispara cuando el bloqueo
   corta el intento, así que un ataque sostenido mantiene el bloqueo activo.
   Es intencionado, estilo fail2ban.

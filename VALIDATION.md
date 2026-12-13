@@ -1,5 +1,56 @@
 # Validation
 
+## 2026-12-13 — Endurecimiento del login (0.7.1)
+
+Environment:
+
+- The same disposable WordPress in Podman as the 0.7.0 entry: WordPress 7.1.5,
+  PHP 8.3, `WP_ENVIRONMENT_TYPE=local`, pretty permalinks.
+- Plugin source mounted at `wp-content/plugins/headless-wp-kit`.
+
+Tested:
+
+- `php -l` of `includes/login-guard.php`, `includes/settings.php`, the three
+  profiles, `tests/login-smoke.php`, `headless-wp-kit.php` and `uninstall.php`.
+- `wp eval-file tests/login-smoke.php`: feature and setting switches, generic
+  messages, empty fields preserved, five failures locking the IP and the
+  username, a correct password rejected during the lockout, application
+  password exclusion, cleanup on success and the enumeration predicates.
+  Result: `LOGIN SMOKE OK`.
+- The previous suites still pass: `ACCESS SMOKE OK` and `IMPORT SMOKE OK`.
+- HTTP flow with the hardening on and `access_mode=open`:
+
+| Check | Result |
+|---|---|
+| Five failed logins for an unknown user | `200` with the generic message |
+| Text `unknown username` / `not registered` in the response | absent |
+| Correct password after the lockout | `200` with `Too many login attempts. Try again in 15 minutes.` |
+| Application password during the lockout | `200` on `/wp-json/wp/v2/users/me` |
+| `/?author=1` | `404` |
+| `/wp-signup.php` | `404` |
+
+- The smoke caught two bugs before commit: the cleanup function referenced an
+  unset `$user`, and the lockout returned a successful `WP_User` when the
+  password was correct. The guard now checks the lock before trusting the
+  credential result.
+- `authenticate` runs at priority 30, not 5: the credential callbacks at
+  priority 20 overwrite an earlier `WP_Error`.
+
+Reproduce:
+
+```bash
+wp eval-file tests/login-smoke.php
+```
+
+Not tested:
+
+- Staging over HTTPS; that is part of T6.
+- A reverse proxy without `mod_remoteip`; the panel shows the loopback warning
+  but the shared-counter behaviour was not exercised.
+- The exact expiry boundary of the window and the lockout.
+- `users_can_register` enabled; only the panel warning is implemented.
+- Multisite.
+
 ## 2026-12-13 — Control de acceso al CMS (0.7.0)
 
 Environment:
