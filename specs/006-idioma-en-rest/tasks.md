@@ -37,7 +37,7 @@ tests.
   RNF-4
   - Hecho cuando: imprime `LANGUAGE SMOKE OK`.
 
-- [ ] **T6. Documentación, versión y validación.** `readme.txt`, `README.md`,
+- [x] **T6. Documentación, versión y validación.** `readme.txt`, `README.md`,
   `VALIDATION.md` y versión 0.8.0; comprobar por HTTP en el WordPress
   desechable.
   RNF-1, RNF-2, RNF-3

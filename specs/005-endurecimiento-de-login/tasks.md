@@ -46,3 +46,6 @@ tests.
   RF-16, RNF-2, RNF-4
   - Hecho cuando: la documentación explica el límite, la exclusión de
     application passwords y el requisito de IP real.
+  - 2026-12-14: validado en staging con el kit 0.7.1 y después 0.8.0.
+    `?author=1`, `wp-signup.php` y la API anónima cerrados; login con el mensaje
+    genérico.

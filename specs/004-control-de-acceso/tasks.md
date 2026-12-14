@@ -50,3 +50,8 @@ tests.
   RF-3, RF-6, RF-9
   - Hecho cuando: el front lee con su application password, el editor de bloques
     funciona y el acceso anónimo queda cerrado.
+  - 2026-12-14: `npm run test:staging` en verde. Modo `rest_and_web`, anónimo
+    cerrado (401 en `/wp-json/` y `?rest_route=`, 404 en la web, XML-RPC 404),
+    front leyendo con su application password, Suscriptor con 403 en
+    `/wp/v2/settings`. **Pendiente de confirmar**: que el editor de bloques
+    guarda en staging.

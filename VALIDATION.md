@@ -51,8 +51,19 @@ wp plugin install polylang --activate
 wp eval-file tests/language-smoke.php
 ```
 
-Staging validation is pending: it needs the 0.8.0 ZIP uploaded and the front
-checked again.
+Staging (2026-12-14): the 0.8.0 ZIP was uploaded to `staging.cms.aparences.net`
+(Polylang with `fr` and `es`). `npm run test:staging` reported `STAGING OK`,
+including the new assertions:
+
+| Check | Result |
+|---|---|
+| `capabilities` version | `0.8.0` |
+| `language_filter.enabled` | `true` |
+| `/` of the front | only the French fixture |
+| `/es/` of the front | only the Spanish fixture |
+| A French slug under `/es/actualidad/` | `404` |
+| The stock `Hello world!` without a language | absent from both homes |
+| Access control and login hardening | unchanged, still green |
 
 
 ## 2026-12-13 — Endurecimiento del login (0.7.1)
