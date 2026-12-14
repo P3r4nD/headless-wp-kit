@@ -3,7 +3,7 @@ Contributors: headlesswpkit
 Tags: headless, rest-api, preview, decoupled, editorial
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 0.7.1
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,7 @@ It provides:
 * Application password support behind PHP-FPM and some hosting panels.
 * An optional access guard that requires WordPress authentication for the REST API and the public site, without HTTP Basic Auth or IP lists.
 * Optional login hardening: generic errors, attempt limits by IP and username, closed signup screens and no author enumeration.
+* Language filtering for REST collections when Polylang is active: `?lang=fr` returns only French content and an unknown language is a 400.
 
 The plugin does not include a frontend. You can use Astro, Next, a static site or any application that consumes the WordPress REST API.
 
@@ -86,7 +87,26 @@ form, so they are never counted or locked. The limit only applies to
 
 No. Application passwords and other secrets belong to the users and the hosting environment. The plugin stores only settings and audit rows.
 
+= Does the REST API filter by language? =
+
+Only when Polylang is active. Core collections such as `/wp/v2/posts` and
+`/wp/v2/pages` then accept `?lang=fr` and return a single language. WordPress
+does not do this on its own: Polylang filters `WP_Query` but not REST
+collections, so without the kit a request for one language returns every
+language in the site.
+
+An unknown or empty value returns `400 rest_invalid_param`, so a misconfigured
+frontend fails loudly instead of showing content in the wrong language. Without
+`lang` the collection is not filtered, and without Polylang the parameter is not
+declared at all.
+
 == Changelog ==
+
+= 0.8.0 =
+* Idioma en la API REST (spec 006): las colecciones aceptan `lang` y devuelven un solo idioma cuando Polylang está activo.
+* Un idioma desconocido o vacío devuelve `400 rest_invalid_param` en vez de una lista con todos los idiomas.
+* El filtro cubre entradas, páginas y cualquier tipo de contenido público en REST.
+* `capabilities` informa del filtro en `language_filter`. Sin Polylang no se declara el parámetro y nada cambia.
 
 = 0.7.1 =
 * Endurecimiento del login (spec 005): mensajes genéricos, límite de intentos por IP y por usuario, bloqueo temporal, pantallas de inscripción cerradas y `?author=N` con 404.

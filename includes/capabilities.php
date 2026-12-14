@@ -62,6 +62,11 @@ function hwk_rest_capabilities(): WP_REST_Response {
 				'ttl'     => hwk_preview_ttl(),
 			),
 			'languages'   => hwk_languages(),
+			'language_filter' => array(
+				'enabled'   => hwk_language_available(),
+				'param'     => 'lang',
+				'languages' => hwk_language_available() ? hwk_languages() : array(),
+			),
 			'redirects'   => array(
 				'enabled' => hwk_feature_enabled( 'redirects' ),
 			),

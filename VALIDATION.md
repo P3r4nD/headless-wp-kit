@@ -1,5 +1,60 @@
 # Validation
 
+## 2026-12-14 — Idioma en la API REST (0.8.0)
+
+Environment:
+
+- The same disposable WordPress in Podman as the 0.7.1 entry: WordPress 7.1.5,
+  PHP 8.3, `WP_ENVIRONMENT_TYPE=local`, pretty permalinks.
+- Polylang 3.9.3 installed for this validation, with `fr` and `es`, default `fr`.
+  Two posts, one per language, plus the stock `Hello world!` without a language.
+
+Problem reproduced before the change:
+
+```text
+GET /wp-json/wp/v2/posts            -> 20, 19, 1
+GET /wp-json/wp/v2/posts?lang=fr    -> 20, 19, 1
+GET /wp-json/wp/v2/posts?lang=es    -> 20, 19, 1
+```
+
+A plain `WP_Query` with `lang` does filter (`fr` → 19, `es` → 20), so Polylang
+was fine and the gap was in the REST collections.
+
+Tested:
+
+- `php -l` of `includes/language.php`, `includes/capabilities.php`,
+  `headless-wp-kit.php` and `tests/language-smoke.php`.
+- `wp eval-file tests/language-smoke.php`: `LANGUAGE SMOKE OK`, covering the
+  declaration with enum, pages, filtering per language, the excluded content
+  without language, `400` for an unknown and for an empty value, and the
+  `language_filter` block.
+- HTTP, with `wp_remote_get` against the disposable site:
+
+| Request | Result |
+|---|---|
+| `/wp/v2/posts` | `200`, three posts |
+| `?lang=fr` | `200`, only the French post |
+| `?lang=es` | `200`, only the Spanish post |
+| `?lang=xx` | `400 rest_invalid_param` |
+| `?lang=` | `400 rest_invalid_param` |
+
+- The previous suites still pass: `ACCESS SMOKE OK`, `LOGIN SMOKE OK`,
+  `IMPORT SMOKE OK` and `REST SMOKE OK`.
+- The smoke caught one wrong assumption: a post created without a language
+  inherits the default one, so the "content without a language" case has to
+  remove the term, as legacy content imported before Polylang does.
+
+Reproduce:
+
+```bash
+wp plugin install polylang --activate
+wp eval-file tests/language-smoke.php
+```
+
+Staging validation is pending: it needs the 0.8.0 ZIP uploaded and the front
+checked again.
+
+
 ## 2026-12-13 — Endurecimiento del login (0.7.1)
 
 Environment:

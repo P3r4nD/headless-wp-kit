@@ -17,6 +17,7 @@ backend; a separate frontend renders the public site.
   API and the public site, without HTTP Basic Auth or IP allowlists.
 - Optional login hardening: generic errors, attempt limits by IP and username,
   closed signup screens and no author enumeration.
+- Language filtering for REST collections when Polylang is active.
 
 It does not include a frontend. The frontend can be Astro, Next, a static site or
 any application that consumes the WordPress REST API.
@@ -80,6 +81,26 @@ under `profiles/` and selected with the `profile` setting.
 
 Preview tokens are HMAC-signed with `wp_salt('auth')` and expire after the
 configured TTL. They are not stored in the database.
+
+## Languages
+
+Polylang filters `WP_Query` by language but not the REST collections, so a
+request for one language returns every language in the site. With Polylang
+active, the kit adds a `lang` parameter to the core collections:
+
+```text
+GET /wp-json/wp/v2/posts?lang=fr
+```
+
+- A configured language returns only content in that language.
+- An unknown or empty value returns `400 rest_invalid_param`.
+- Without `lang` the collection is not filtered: the response is the same as
+  plain WordPress.
+- Content without a language does not appear in filtered collections.
+- It covers posts, pages and any public post type exposed in REST.
+- Without Polylang the parameter is not declared and nothing changes.
+
+`capabilities` reports it under `language_filter`.
 
 ## Access control
 
