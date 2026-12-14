@@ -5,7 +5,7 @@ actualizado: 2026-12-13
 
 # Spec 004 — Control de acceso al CMS
 
-Estado: aprobada e implementada (2026-12-13). Validación en staging pendiente (T7).
+Estado: aprobada e implementada (2026-12-13). Validada en staging (2026-12-14).
 
 ## 1. Contexto y objetivo
 
