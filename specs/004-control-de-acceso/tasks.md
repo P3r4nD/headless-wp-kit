@@ -45,13 +45,13 @@ tests.
   - Hecho cuando: la documentación explica los tres modos y la salvedad del
     contrato público.
 
-- [ ] **T7. Validación en staging.** Activar `rest` y después `rest_and_web`, y
+- [x] **T7. Validación en staging.** Activar `rest` y después `rest_and_web`, y
   comprobar los criterios de finalización.
   RF-3, RF-6, RF-9
   - Hecho cuando: el front lee con su application password, el editor de bloques
     funciona y el acceso anónimo queda cerrado.
-  - 2026-12-14: `npm run test:staging` en verde. Modo `rest_and_web`, anónimo
-    cerrado (401 en `/wp-json/` y `?rest_route=`, 404 en la web, XML-RPC 404),
-    front leyendo con su application password, Suscriptor con 403 en
-    `/wp/v2/settings`. **Pendiente de confirmar**: que el editor de bloques
-    guarda en staging.
+  - 2026-12-14: `npm run test:staging` en verde con `apa-reader`. Modo
+    `rest_and_web`, anónimo cerrado (401 en `/wp-json/` y `?rest_route=`, 404 en
+    la web, XML-RPC 404), front leyendo con su application password, Suscriptor
+    con 403 en `/wp/v2/settings`. Editor de bloques confirmado por el
+    propietario: los cambios se guardan y tienen efecto.
