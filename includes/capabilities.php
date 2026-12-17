@@ -77,6 +77,11 @@ function hwk_rest_capabilities(): WP_REST_Response {
 				'enabled'  => hwk_feature_enabled( 'blocks' ),
 				'contract' => HWK_COMPOSITION_CONTRACT,
 			),
+			'menu'        => array(
+				'enabled'  => true,
+				'contract' => HWK_MENU_CONTRACT,
+				'endpoint' => '/headless/v1/menu',
+			),
 			'blocks'      => hwk_public_block_catalog(),
 		)
 	);

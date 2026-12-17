@@ -18,6 +18,7 @@ backend; a separate frontend renders the public site.
 - Optional login hardening: generic errors, attempt limits by IP and username,
   closed signup screens and no author enumeration.
 - Language filtering for REST collections when Polylang is active.
+- A public read-only menu endpoint resolved by location and language.
 
 It does not include a frontend. The frontend can be Astro, Next, a static site or
 any application that consumes the WordPress REST API.
@@ -78,6 +79,7 @@ under `profiles/` and selected with the `profile` setting.
 | `GET /wp-json/headless/v1/preview/<id>?token=...` | Read | Preview payload, including the editor's autosave. |
 | `GET /wp-json/headless/v1/redirects` | Public | Redirect manifest. |
 | `GET /wp-json/headless/v1/retired` | Public | Retired paths manifest. |
+| `GET /wp-json/headless/v1/menu?location=primary&lang=es` | Public | Classic menu entries for a location and language, in order. |
 
 Preview tokens are HMAC-signed with `wp_salt('auth')` and expire after the
 configured TTL. They are not stored in the database.
@@ -102,6 +104,29 @@ GET /wp-json/wp/v2/posts?lang=fr
 
 `capabilities` reports it under `language_filter`.
 
+## Menus
+
+WordPress keeps `wp/v2/menus` and `wp/v2/menu-items` behind
+`edit_theme_options`. The kit exposes a public read-only endpoint instead:
+
+```text
+GET /wp-json/headless/v1/menu?location=primary&lang=es
+```
+
+- `location` is required; `lang` is required when Polylang is active and its
+  enum contains the configured languages.
+- With Polylang, the menu is resolved from the plugin's `nav_menus` option for
+  the active theme, location and language. Without Polylang, the theme location
+  is used and `lang` is not declared.
+- The response carries `contract: 1`, `location`, `lang`, `menu` (`id`, `name`,
+  `slug`) and `items` ordered by `order` and `id`.
+- Each item has `id`, `order`, `parent` (parent menu item ID, `0` at the root),
+  `type`, `object`, `object_id`, `title` and `url`.
+- Menu items linked to unpublished posts or missing terms are omitted.
+- A missing menu returns `404 hwk_menu_not_found`; invalid parameters return
+  `400 rest_invalid_param`.
+- `capabilities` reports it under `menu` with the contract version.
+
 ## Access control
 
 The `access_control` feature has three modes, set in **Settings → Headless WP
@@ -125,7 +150,7 @@ more.
 - `wp-login.php`, `wp-admin`, `wp-cron.php` and `robots.txt` stay reachable.
 
 When the guard is active, routes documented as public (`capabilities`,
-`content-types`, `redirects`, `retired`) require authentication too.
+`content-types`, `redirects`, `retired`, `menu`) require authentication too.
 
 ## Login hardening
 

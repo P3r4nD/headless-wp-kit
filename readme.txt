@@ -3,7 +3,7 @@ Contributors: headlesswpkit
 Tags: headless, rest-api, preview, decoupled, editorial
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 0.8.0
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,7 @@ It provides:
 * An optional access guard that requires WordPress authentication for the REST API and the public site, without HTTP Basic Auth or IP lists.
 * Optional login hardening: generic errors, attempt limits by IP and username, closed signup screens and no author enumeration.
 * Language filtering for REST collections when Polylang is active: `?lang=fr` returns only French content and an unknown language is a 400.
+* A public read-only menu endpoint resolved by location and language: `/wp-json/headless/v1/menu?location=primary&lang=es`.
 
 The plugin does not include a frontend. You can use Astro, Next, a static site or any application that consumes the WordPress REST API.
 
@@ -75,7 +76,7 @@ frontend uses an application password. No HTTP Basic Auth or IP allowlist is
 needed, so a changing IP does not break access.
 
 With the guard active, routes that are otherwise public also require
-authentication: `capabilities`, `content-types`, `redirects` and `retired`.
+authentication: `capabilities`, `content-types`, `redirects`, `retired` and `menu`.
 
 = Does the login limit affect the frontend? =
 

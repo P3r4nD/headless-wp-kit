@@ -1,5 +1,54 @@
 # Validation
 
+## 2026-12-17 — Menú público por ubicación e idioma (0.9.0)
+
+Environment:
+
+- WordPress lab container `hl-wp-demo-wordpress` (WordPress 7.1.5, PHP 8.3)
+  with Polylang and the `harrison-child` theme; plugin source mounted at
+  `wp-content/plugins/headless-wp-kit`.
+- Polylang stores `nav_menus[harrison-child][primary][es] = 3173` and
+  `nav_menus[harrison-child][primary][fr] = 1422`.
+
+Tested:
+
+- `php -l` of `includes/menu.php`, `includes/capabilities.php`,
+  `tests/menu-smoke.php` and `headless-wp-kit.php`.
+- `tests/menu-smoke.php` (WordPress loaded through `wp-load.php`, since the lab
+  container has no WP-CLI): `MENU SMOKE OK`, covering route registration,
+  argument schema with the language enum, ES/FR resolution, payload contract,
+  ordering, 400 for missing/empty/unknown parameters, 404 for an unknown
+  location and the `menu` block in `capabilities`.
+- HTTP requests against `https://wp.lab.localhost:8443`:
+
+| Request | Result |
+|---|---|
+| `/wp-json/headless/v1/menu?location=primary&lang=es` | `200`, `contract: 1`, menu `3173` (`Categories - Español`), 83 items, first `Períodos` (object_id 2330, parent 0) |
+| `?location=primary&lang=fr` | `200`, menu `1422` (`Categories`), 82 items |
+| `?location=primary&lang=xx` | `400 rest_invalid_param` |
+| `?location=primary&lang=` | `400 rest_invalid_param` |
+| `?location=&lang=es` | `400 rest_invalid_param` |
+| `?lang=es` | `400 rest_missing_callback_param` |
+| `?location=nope&lang=es` | `404 hwk_menu_not_found` |
+
+- `Cache-Control: public, max-age=60` on successful responses.
+
+Reproduce:
+
+```bash
+php /var/www/html/wp-content/plugins/headless-wp-kit/tests/menu-smoke.php
+curl -sk --resolve wp.lab.localhost:8443:127.0.0.1 \
+  'https://wp.lab.localhost:8443/wp-json/headless/v1/menu?location=primary&lang=es'
+```
+
+Not tested:
+
+- Staging and production uploads; the lab plugin directory was updated in place.
+- A site without Polylang (the `get_nav_menu_locations()` fallback is covered
+  by code inspection, not by a smoke).
+- A menu item pointing to a draft post (the filter is implemented but the lab
+  menu has no such item).
+
 ## 2026-12-14 — Idioma en la API REST (0.8.0)
 
 Environment:
