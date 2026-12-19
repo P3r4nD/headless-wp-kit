@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Headless WP Kit
  * Description: A small headless WordPress kit: signed previews, editorial profiles, REST capabilities, CMS access control and login hardening.
- * Version: 0.9.0
+ * Version: 0.10.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: Headless WP Kit contributors
@@ -14,18 +14,20 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'HWK_VERSION', '0.9.0' );
+define( 'HWK_VERSION', '0.10.0' );
 define( 'HWK_FILE', __FILE__ );
 define( 'HWK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HWK_URL', plugin_dir_url( __FILE__ ) );
 define( 'HWK_COMPOSITION_CONTRACT', 1 );
 define( 'HWK_MENU_CONTRACT', 1 );
+define( 'HWK_POST_VIEWS_CONTRACT', 1 );
 
 require_once HWK_DIR . 'includes/settings.php';
 require_once HWK_DIR . 'includes/access.php';
 require_once HWK_DIR . 'includes/login-guard.php';
 require_once HWK_DIR . 'includes/language.php';
 require_once HWK_DIR . 'includes/menu.php';
+require_once HWK_DIR . 'includes/post-views.php';
 require_once HWK_DIR . 'includes/capabilities.php';
 require_once HWK_DIR . 'includes/blocks.php';
 require_once HWK_DIR . 'includes/composition.php';

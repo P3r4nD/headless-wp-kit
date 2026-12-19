@@ -82,6 +82,11 @@ function hwk_rest_capabilities(): WP_REST_Response {
 				'contract' => HWK_MENU_CONTRACT,
 				'endpoint' => '/headless/v1/menu',
 			),
+			'post_views'  => array(
+				'enabled'  => true,
+				'contract' => HWK_POST_VIEWS_CONTRACT,
+				'endpoint' => '/headless/v1/post-views',
+			),
 			'blocks'      => hwk_public_block_catalog(),
 		)
 	);

@@ -1,5 +1,52 @@
 # Validation
 
+## 2026-12-19 — Lectura pública de visitas históricas (0.10.0)
+
+Environment:
+
+- WordPress lab container `hl-wp-demo-wordpress` (WordPress 7.1.5, PHP 8.3)
+  with Polylang (`es` and `fr`) and the `harrison-child` theme; plugin source
+  replaced in place at `wp-content/plugins/headless-wp-kit` with `podman cp`.
+- `post_views` present on the published posts of the lab: ES 482/582 with a
+  numeric value, FR 489/586; the rest normalize to `0`.
+
+Tested:
+
+- `php -l` of `headless-wp-kit.php`, `includes/post-views.php`,
+  `includes/capabilities.php` and `tests/post-views-smoke.php`.
+- `tests/post-views-smoke.php` loaded through `wp-load.php`:
+  `POST VIEWS SMOKE OK`, covering route registration, the required `lang`
+  enum, normalization of numeric/zero/missing/non-numeric/negative meta, ES
+  and FR payloads (types, ascending unique ids, published posts, language,
+  positive and zero views), 400 for missing/empty/unknown `lang` and the
+  `post_views` block in `capabilities`.
+- HTTP requests against `https://wp.lab.localhost:8443`:
+
+| Request | Result |
+|---|---|
+| `/wp-json/headless/v1/post-views?lang=es` | `200`, `contract: 1`, `lang: "es"`, 582 items (482 with views > 0, 100 with 0), ids ascending, `Cache-Control: public, max-age=60` |
+| `/wp-json/headless/v1/post-views?lang=fr` | `200`, `contract: 1`, `lang: "fr"`, 586 items (489/97), ids ascending, same cache header |
+| `/wp-json/headless/v1/post-views?lang=xx` | `400 rest_invalid_param` |
+| `/wp-json/headless/v1/post-views` | `400 rest_missing_callback_param` |
+| `/wp-json/headless/v1/capabilities` | `200`, version `0.10.0`, `post_views: {enabled: true, contract: 1, endpoint: "/headless/v1/post-views"}` |
+
+Reproduce:
+
+```bash
+php -l /var/www/html/wp-content/plugins/headless-wp-kit/includes/post-views.php
+php /var/www/html/wp-content/plugins/headless-wp-kit/tests/post-views-smoke.php
+curl -sk 'https://wp.lab.localhost:8443/wp-json/headless/v1/post-views?lang=es'
+```
+
+Not tested:
+
+- A site without Polylang (`lang` is not declared and all published posts are
+  returned; verified by code inspection only).
+- Non-`post` types, drafts, private or trashed entries with `post_views`
+  (excluded by the query and covered by code inspection; the smoke verifies
+  every returned id is a published `post`).
+- Staging and production uploads; only the lab plugin directory was updated.
+
 ## 2026-12-17 — Menú público por ubicación e idioma (0.9.0)
 
 Environment:

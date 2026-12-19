@@ -19,6 +19,8 @@ backend; a separate frontend renders the public site.
   closed signup screens and no author enumeration.
 - Language filtering for REST collections when Polylang is active.
 - A public read-only menu endpoint resolved by location and language.
+- A public read-only post views endpoint with the historical `post_views`
+  value of each published post, filtered by language.
 
 It does not include a frontend. The frontend can be Astro, Next, a static site or
 any application that consumes the WordPress REST API.
@@ -80,6 +82,7 @@ under `profiles/` and selected with the `profile` setting.
 | `GET /wp-json/headless/v1/redirects` | Public | Redirect manifest. |
 | `GET /wp-json/headless/v1/retired` | Public | Retired paths manifest. |
 | `GET /wp-json/headless/v1/menu?location=primary&lang=es` | Public | Classic menu entries for a location and language, in order. |
+| `GET /wp-json/headless/v1/post-views?lang=es` | Public | Historical `post_views` per published post, ordered by id. |
 
 Preview tokens are HMAC-signed with `wp_salt('auth')` and expire after the
 configured TTL. They are not stored in the database.
@@ -127,6 +130,26 @@ GET /wp-json/headless/v1/menu?location=primary&lang=es
   `400 rest_invalid_param`.
 - `capabilities` reports it under `menu` with the contract version.
 
+## Post views
+
+The kit exposes the historical `post_views` post meta in a public read-only
+endpoint so a frontend build can rank published posts without credentials:
+
+```text
+GET /wp-json/headless/v1/post-views?lang=es
+```
+
+- With Polylang, `lang` is required and its enum contains the configured
+  languages; only published `post` entries in that language are returned.
+  Without Polylang, `lang` is not declared and all published posts are returned.
+- The response carries `contract: 1`, `lang` and `items` ordered by `id`
+  ascending. Each item has `id` (positive integer) and `views` (integer `>= 0`).
+- A missing, non-numeric or negative `post_views` value is returned as `0`.
+- Successful responses send `Cache-Control: public, max-age=60`.
+- It is read-only: it does not increment counters, create tables or expose
+  titles, URLs or other editorial fields.
+- `capabilities` reports it under `post_views` with the contract version.
+
 ## Access control
 
 The `access_control` feature has three modes, set in **Settings → Headless WP
@@ -150,7 +173,8 @@ more.
 - `wp-login.php`, `wp-admin`, `wp-cron.php` and `robots.txt` stay reachable.
 
 When the guard is active, routes documented as public (`capabilities`,
-`content-types`, `redirects`, `retired`, `menu`) require authentication too.
+`content-types`, `redirects`, `retired`, `menu`, `post-views`) require
+authentication too.
 
 ## Login hardening
 

@@ -3,7 +3,7 @@ Contributors: headlesswpkit
 Tags: headless, rest-api, preview, decoupled, editorial
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 0.9.0
+Stable tag: 0.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,7 @@ It provides:
 * Optional login hardening: generic errors, attempt limits by IP and username, closed signup screens and no author enumeration.
 * Language filtering for REST collections when Polylang is active: `?lang=fr` returns only French content and an unknown language is a 400.
 * A public read-only menu endpoint resolved by location and language: `/wp-json/headless/v1/menu?location=primary&lang=es`.
+* A public read-only post views endpoint with historical `post_views` per published post: `/wp-json/headless/v1/post-views?lang=es`.
 
 The plugin does not include a frontend. You can use Astro, Next, a static site or any application that consumes the WordPress REST API.
 
@@ -76,7 +77,8 @@ frontend uses an application password. No HTTP Basic Auth or IP allowlist is
 needed, so a changing IP does not break access.
 
 With the guard active, routes that are otherwise public also require
-authentication: `capabilities`, `content-types`, `redirects`, `retired` and `menu`.
+authentication: `capabilities`, `content-types`, `redirects`, `retired`, `menu` and
+`post-views`.
 
 = Does the login limit affect the frontend? =
 
@@ -102,6 +104,17 @@ frontend fails loudly instead of showing content in the wrong language. Without
 declared at all.
 
 == Changelog ==
+
+= 0.10.0 =
+* Endpoint público de solo lectura `GET /wp-json/headless/v1/post-views?lang=es` con las visitas históricas `post_views` de los posts publicados (spec 009).
+* Con Polylang, `lang` es obligatorio con el enum de idiomas y filtra los posts; sin Polylang no se declara y devuelve todos los publicados.
+* Respuesta `contract: 1`, `lang` e `items` (`id`, `views`) ordenados por `id`; valores ausentes, no numéricos o negativos se normalizan a `0`.
+* `Cache-Control: public, max-age=60`; solo lectura, sin contador ni escrituras. `capabilities` anuncia `post_views`.
+
+= 0.9.0 =
+* Endpoint público de solo lectura `GET /wp-json/headless/v1/menu?location=primary&lang=es` que resuelve el menú clásico por ubicación e idioma (spec 007).
+* Respuesta `contract: 1`, `location`, `lang`, `menu` e `items` ordenados; entradas ligadas a contenidos no publicados se omiten.
+* `404 hwk_menu_not_found` y `400 rest_invalid_param` en parámetros inválidos. `capabilities` anuncia `menu`.
 
 = 0.8.0 =
 * Idioma en la API REST (spec 006): las colecciones aceptan `lang` y devuelven un solo idioma cuando Polylang está activo.

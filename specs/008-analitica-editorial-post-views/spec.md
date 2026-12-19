@@ -7,7 +7,9 @@ actualizado: 2026-12-19
 
 Estado: borrador (2026-12-19). **Aparcada**: pospuesta hasta terminar la web;
 no implementar todavía. Candidata a módulo de la versión Pro de
-`headless-wp-kit`, no forma parte del núcleo obligatorio.
+`headless-wp-kit`, no forma parte del núcleo obligatorio. La lectura mínima de
+`post_views` necesaria para el ranking actual se implementa aparte en la spec
+009 del kit; esta spec conserva el contador, las tablas, el panel y GeoIP.
 
 ## 1. Contexto y objetivo
 
